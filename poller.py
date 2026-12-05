@@ -346,6 +346,31 @@ def run_cycle(conn, mode):
         if store_pool(conn, pool, snapshot, cycle_ts, source):
             new_added += 1
         snapshots_written += 1
+
+    # Revisit pass (step 20): re-read the watch / case / flagged pools
+    # and a rotating slice of fading pools by address, so pools the
+    # feeds have dropped keep gaining readings. Failure-isolated both
+    # ways: it runs only after a successful sweep (never pokes an API
+    # that just failed), and any failure inside it is recorded in the
+    # run note without changing the cycle's status or exit code.
+    revisit_summary = None
+    if status == "ok":
+        try:
+            import revisit
+            revisit_summary = revisit.run_revisit(conn, mode,
+                                                  skip=set(seen))
+            rnote = (f"revisit: {revisit_summary['ok']} ok,"
+                     f" {revisit_summary['gone']} gone,"
+                     f" {revisit_summary['errors']} err,"
+                     f" {revisit_summary['calls']} calls")
+            if revisit_summary["stopped"]:
+                rnote += f" stopped={revisit_summary['stopped']}"
+            note = (note + "; " if note else "") + rnote
+        except Exception as e:  # isolation: never break the cycle
+            note = ((note + "; " if note else "")
+                    + "revisit failed: "
+                    + (type(e).__name__ + ": " + str(e))[:200])
+
     conn.execute(
         "UPDATE poll_runs SET finished_at = ?, status = ?, note = ?"
         " WHERE id = ?",
@@ -360,6 +385,7 @@ def run_cycle(conn, mode):
         "pools_seen": len(seen),
         "new_pools_added": new_added,
         "snapshots_written": snapshots_written,
+        "revisit": revisit_summary,
     }
 
 
@@ -372,6 +398,11 @@ def print_summary(summary):
     print(f"pools seen:          {summary['pools_seen']}")
     print(f"new pools added:     {summary['new_pools_added']}")
     print(f"snapshots written:   {summary['snapshots_written']}")
+    rev = summary.get("revisit")
+    if rev:
+        print(f"revisit:             {rev['ok']} ok, {rev['gone']} gone,"
+              f" {rev['errors']} errors, {rev['calls']} calls,"
+              f" {rev['targets']} targets")
 
 
 def main(argv=None):

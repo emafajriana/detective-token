@@ -273,11 +273,17 @@ def quiet_run_qualifies(run):
 
 
 def load_series(conn):
-    """All snapshots grouped by pool, oldest first."""
+    """All snapshots grouped by pool, oldest first. Archive pools
+    only: step 20's revisit pass also stores readings for case pools
+    (which are not archive pools), and those readings must not mint
+    snapshot-source states or duplicate cases here — leg B owns the
+    case pools. On pre-step-20 data this filter changes nothing:
+    every snapshot address was already an archive pool."""
     series = {}
     rows = conn.execute(
         "SELECT pool_address, snapshot_at, reserve_in_usd, volume_usd_h24,"
         " tx_h24_buys, tx_h24_sells FROM snapshots"
+        " WHERE pool_address IN (SELECT address FROM pools)"
         " ORDER BY pool_address, snapshot_at, id")
     for addr, ts, reserve, volume, buys, sells in rows:
         dt = parse_ts(ts)
