@@ -94,7 +94,14 @@ HIST_MIN_AGE_DAYS = 7
 
 # Hard cap on history calls per run, oldest pools first. Keeps a run
 # far below the shared Analyst key's limits (500 RPM / 500k a month).
-HIST_MAX_POOLS = 30
+# Step 15 raised the leg-B caps (30 -> 60 here, 30 -> 150 for intake
+# candidates, 20 -> 40 seed tokens) on measured usage: a saturated
+# old-cap run cost 118 calls (60 intake + 58 OHLCV); the poller costs
+# 4 calls/cycle. Worst case at the new caps is 330 calls per detect
+# run; at the detector cron's ~12 runs/day plus the poller that
+# projects to ~125k calls/month — 25% of the 500k Analyst quota,
+# half the 50% ceiling, with headroom for genealogy and manual runs.
+HIST_MAX_POOLS = 60
 
 # Daily candles requested per pool (the API's max useful window here).
 HIST_CANDLES = 100
@@ -126,7 +133,7 @@ SNAPSHOT_SOURCE = "local snapshots table (poller, CoinGecko new_pools + trending
 # Seed tokens per intake run: the oldest base tokens in the archive
 # (by their earliest pool). Their *other* pools — on other DEXes,
 # created long ago, never trending — are the candidates step 2 missed.
-CANDIDATE_SEED_TOKENS = 20
+CANDIDATE_SEED_TOKENS = 40
 
 # Pages of a token's pool list scanned per seed (20 pools per page).
 CANDIDATE_TOKEN_PAGES = 3
@@ -137,7 +144,7 @@ CANDIDATE_TOKEN_PAGES = 3
 # first within each group — so the discovered backlog drains over
 # successive runs instead of the same oldest few being re-checked
 # forever (history_candidates.last_checked_at tracks this).
-HIST_MAX_NEW_POOLS = 30
+HIST_MAX_NEW_POOLS = 150
 
 TOKEN_POOLS_PATH = "/api/v3/onchain/networks/solana/tokens/{token}/pools"
 
