@@ -75,6 +75,7 @@ import argparse
 import html
 import json
 import os
+import re
 import sqlite3
 import sys
 from datetime import datetime, timedelta, timezone
@@ -324,12 +325,17 @@ def gather(conn, now_utc):
         sig = json.loads(sig_json)
         member_cases = [by_id[m] for m in members if m in by_id]
         member_addrs = [c["pool_address"] for c in member_cases]
-        scores = [r[0] for r in conn.execute(
-            "SELECT score FROM family_links WHERE case_id_a IN"
+        link_rows = conn.execute(
+            "SELECT case_id_a, case_id_b, score, signals_json"
+            " FROM family_links WHERE case_id_a IN"
             f" ({','.join('?' * len(members))}) AND case_id_b IN"
             f" ({','.join('?' * len(members))})"
-            " ORDER BY score DESC", members + members)] if members \
-            else []
+            " ORDER BY score DESC", members + members).fetchall() \
+            if members else []
+        links = [{"a": a, "b": b, "score": s,
+                  "signals": json.loads(sj or "[]")}
+                 for a, b, s, sj in link_rows]
+        scores = [l["score"] for l in links]
         tokens = sig.get("base_tokens") or []
         symbols = sig.get("base_symbols") or []
         token_hits = symbol_only_hits = 0
@@ -351,6 +357,7 @@ def gather(conn, now_utc):
         g["families"].append({
             "family_id": fid, "members": members, "signature": sig,
             "member_cases": member_cases, "scores": scores,
+            "links": links,
             "token_hits": token_hits,
             "symbol_only_hits": symbol_only_hits})
         for cid in members:
@@ -450,7 +457,8 @@ def gather(conn, now_utc):
                     "name": ident[0] if ident else pool_addr,
                     "symbol": ident[1] if ident else None,
                     "wallet": wallet, "role": role,
-                    "case_names": [case_names.get(c, f"case {c}")
+                    "case_names": [case_names.get(
+                                   c, "a token that already died")
                                    for c in
                                    sorted(hit["case_ids"])],
                 })
@@ -540,9 +548,32 @@ h2 { color:#cfe3b8; font-size:1.25rem; border-bottom:1px solid #263325; padding-
 .stone dd { margin:0; color:#d9dcc9; }
 .dim { color:#8a947f; }
 .addr { margin-top:.8rem; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:.75rem; color:#6f7f63; }
-.plot { background:#10150f; border:1px dashed #3a4d33; border-radius:12px; padding:18px 20px; margin-bottom:14px; }
-.plot h3 { margin-top:0; color:#eef0dd; }
-.plot p { color:#b9bfa9; margin:.4rem 0; }
+.plot { background:#10150f; border:1px dashed #3a4d33; border-radius:12px; padding:24px 26px 20px; margin-bottom:20px; }
+.plot h3 { margin:0 0 .55rem; color:#eef0dd; font-size:1.18rem; line-height:1.4; }
+.plot p { color:#b9bfa9; margin:.45rem 0; line-height:1.6; }
+.famwhy { color:#cfe3b8; }
+.famfacts { color:#9aa78d; }
+.famnote { color:#8a947f; font-size:.92rem; }
+.plot .blocklabel { color:#7d8b6d; font-size:.72rem; text-transform:uppercase; letter-spacing:.1em; margin:18px 0 0; }
+.plot .famchips { margin:10px 0 2px; gap:9px; }
+.strength { display:grid; grid-template-columns:repeat(auto-fit,minmax(128px,1fr)); gap:10px; margin:10px 0 4px; }
+.strength .cell { background:#0d120c; border:1px solid #263325; border-radius:8px; padding:10px 12px; }
+.strength .num { font-size:1.2rem; font-weight:700; color:#eef0dd; }
+.strength .lab { color:#8fbf6f; font-size:.72rem; text-transform:uppercase; letter-spacing:.08em; margin-top:2px; }
+.strength .sub { color:#8a947f; font-size:.78rem; margin-top:3px; line-height:1.45; }
+.strongest { color:#b9bfa9; }
+.plot details { margin-top:16px; border-top:1px dashed #2c3a2a; padding-top:12px; }
+.plot summary { cursor:pointer; color:#8fbf6f; font-size:.9rem; }
+.techlabel { color:#7d8b6d; font-size:.72rem; text-transform:uppercase; letter-spacing:.1em; margin:16px 0 0; }
+.legend { margin:8px 0 4px; }
+.legend .lrow { display:flex; gap:10px; margin:.35rem 0; color:#b9bfa9; font-size:.92rem; line-height:1.55; }
+.legend .lband { flex:0 0 62px; color:#eef0dd; font-weight:700; font-variant-numeric:tabular-nums; }
+.scorebreak { margin:8px 0; max-width:560px; }
+.scorebreak .row { display:flex; justify-content:space-between; gap:16px; padding:5px 0; border-bottom:1px solid #1d281c; font-size:.92rem; color:#b9bfa9; }
+.scorebreak .pts { color:#cfe3b8; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.scorebreak .total { font-weight:700; color:#eef0dd; border-bottom:none; }
+.scoregrid { display:flex; flex-wrap:wrap; gap:5px; margin:8px 0 4px; }
+.scorecell { background:#141b12; border:1px solid #263325; border-radius:5px; padding:1px 7px; font-size:.78rem; color:#9aa78d; font-variant-numeric:tabular-nums; }
 .watch { list-style:none; margin:14px 0 0; padding:0; }
 .watch li { display:flex; justify-content:space-between; gap:12px; padding:9px 12px; border:1px solid #263325; border-radius:8px; margin-bottom:8px; background:#10150f; flex-wrap:wrap; }
 .wvol { color:#cfe3b8; font-variant-numeric:tabular-nums; }
@@ -690,9 +721,9 @@ var ArchiveSearch = (function () {
   function archiveBanner(sig) {
     var bits = [];
     if (sig.kind === "death") {
-      bits.push("it is a confirmed death case in our archive (dead since " + esc(sig.df || "—") + ")");
+      bits.push("it is a confirmed death in our archive (dead since " + esc(sig.df || "—") + ")");
     } else if (sig.kind === "resurrection") {
-      bits.push("it is a confirmed resurrection case in our archive — it was dead from " +
+      bits.push("it is a confirmed resurrection in our archive — it was dead from " +
         esc(sig.df || "—") + " and came back " + esc(sig.ra || "—") + ", and a token that died once can die again");
     }
     if (sig.family) {
@@ -820,7 +851,7 @@ var ArchiveSearch = (function () {
         ra: caseCs.ra, family: caseCs.f}));
     } else if (hit) {
       var what = hit.k === "resurrection"
-        ? "a confirmed resurrection case" : "a confirmed death case";
+        ? "a confirmed resurrection" : "a confirmed death";
       var famBit = hit.f
         ? ' (family <span class="famtag">' + esc(hit.f) + "</span>)" : "";
       parts.push('<div class="warnbanner amber"><strong>WARNING — ' +
@@ -1222,23 +1253,23 @@ def detail_panel(case, g):
             if m["id"] == case["id"]:
                 chips.append(
                     f'<span class="famchip current">'
-                    f'{esc(m["name"])} (this case)</span>')
+                    f'{esc(m["name"])} (this one)</span>')
             else:
                 chips.append(
                     f'<button class="famchip" '
                     f'onclick="openDetail({m["id"]})">'
                     f'{esc(m["name"])}</button>')
         fam_html = (f"<dt>Family {esc(fam_id)} — "
-                    f'{len(fam["member_cases"])} cases</dt>'
+                    f'{len(fam["member_cases"])} pools</dt>'
                     f'<dd><div class="famchips">'
                     f'{"".join(chips)}</div></dd>')
     elif fam_id:
         fam_html = (f"<dt>Family</dt><dd>{esc(fam_id)} — the only "
-                    f"case in its family so far</dd>")
+                    f"pool in its family so far</dd>")
 
     chart = svg_chart(case)
     if not chart:
-        chart = ('<p class="chartcap">No chart for this case — '
+        chart = ('<p class="chartcap">No chart for this pool — '
                  'fewer than two stored volume points exist in '
                  'the archive.</p>')
     return (
@@ -1249,7 +1280,7 @@ def detail_panel(case, g):
         f'<div class="rip" style="color:#7d8b6d;letter-spacing:.35em;'
         f'font-size:.75rem">'
         f'{"RISEN" if case["kind"] == "resurrection" else "R.I.P."}'
-        f' · CASE {case["id"]}</div>\n'
+        f'</div>\n'
         f'<h3>{esc(case["name"])}{famtag} {kind_badge}</h3>\n'
         f"<dl>\n"
         f'{addr_row("Token mint (CA)", case.get("mint"))}\n'
@@ -1264,61 +1295,405 @@ def detail_panel(case, g):
 
 
 
-def family_plot(fam):
+# ---------------------------------------------------------------------------
+# Step 18: plain-language family plots. Everything below is derived
+# at build time from the family signature + family_links rows — no
+# per-family text is written by hand, so the section stays truthful
+# when genealogy re-runs and families change shape.
+#
+# Link-score bands (the reader-facing legend). Genealogy links a
+# pair at LINK_MIN_SCORE = 4.0; the strongest links observed in the
+# archive reach ~16.5 (same creator +6 and same token +5 dominate).
+#   >= 14  Almost certain — almost certainly the same hand
+#   >= 10  Strong
+#   >=  7  Moderate
+#   >=  4  Weak — just above the grouping threshold
+# ---------------------------------------------------------------------------
+
+SCORE_BANDS = [
+    (14.0, "Almost certain", "14 +",
+     "almost certainly the same hand behind both pools"),
+    (10.0, "Strong", "10 – 14",
+     "a strong link — several hard-to-fake traits in common"),
+    (7.0, "Moderate", "7 – 10",
+     "a moderate link — real traits in common, not conclusive "
+     "on its own"),
+    (4.0, "Weak", "4 – 7",
+     "a weak link — just above the 4.0 minimum a pair needs to "
+     "count as linked at all"),
+]
+
+
+def score_band(score):
+    for lo, label, _rng, _gloss in SCORE_BANDS:
+        if score >= lo:
+            return label
+    return SCORE_BANDS[-1][1]
+
+
+def signal_points(sig):
+    """Points one recorded link signal contributed, mirroring
+    genealogy.py's weights — used only to explain, in words, how
+    a stored link score was built. None for a signal this
+    explainer does not know."""
+    if sig.startswith("same_creator_wallet:"):
+        return 6.0
+    m = re.fullmatch(r"births_(\d+)d_apart", sig or "")
+    if m:
+        return 1.0 if int(m.group(1)) <= 14 else 0.5
+    return {
+        "same_base_token": 5.0,
+        "same_base_symbol": 3.0,
+        "same_dex": 1.0,
+        "same_quote_symbol": 1.0,
+        "same_peak_volume_band": 1.0,
+        "adjacent_peak_volume_band": 0.5,
+        "same_name_style": 0.5,
+        "similar_early_volume_shape": 1.0,
+    }.get(sig)
+
+
+def signal_phrase(sig):
+    """One recorded link signal, in plain words."""
+    if sig.startswith("same_creator_wallet:"):
+        kinds = sig.split(":", 1)[1].split("+")
+        made = []
+        if "token_creator" in kinds:
+            made.append("both tokens")
+        if "pool_creator" in kinds:
+            made.append("both pools")
+        cross = any(k in kinds for k in
+                    ("token_vs_pool_creator",
+                     "pool_vs_token_creator"))
+        if made and cross:
+            return ("the same wallet created " + join_and(made)
+                    + ", and it also created one pool's token "
+                      "and the other pool itself")
+        if made:
+            return "the same wallet created " + join_and(made)
+        if cross:
+            return ("the same wallet created one pool's token "
+                    "and the other pool itself")
+        return "the same creator wallet was involved in both"
+    m = re.fullmatch(r"births_(\d+)d_apart", sig or "")
+    if m:
+        gap = int(m.group(1))
+        if gap == 0:
+            return "launched on the same day"
+        return (f"launched {gap} day"
+                f"{'s' if gap != 1 else ''} apart")
+    return {
+        "same_base_token": "built on the very same token",
+        "same_base_symbol": "share the same token symbol",
+        "same_dex": "launched on the same exchange",
+        "same_quote_symbol":
+            "traded against the same partner token",
+        "same_peak_volume_band":
+            "peaked in the same daily-volume range",
+        "adjacent_peak_volume_band":
+            "peaked in neighbouring daily-volume ranges",
+        "same_name_style": "their names follow the same style",
+        "similar_early_volume_shape":
+            "their first days of trading rose and fell alike",
+    }.get(sig, sig.replace("_", " "))
+
+
+# Signature link-signal keys grouped for the "why they're grouped"
+# line, in tie-break order (hardest evidence first).
+_SIGNAL_GROUPS = [
+    ("creator", "the same creator wallets keep showing up"),
+    ("base_token", "the same token underneath them"),
+    ("births", "they were launched close together"),
+    ("dex", "the same exchange"),
+    ("shape", "their early trading patterns look alike"),
+    ("peak", "their peaks landed in the same volume range"),
+    ("quote", "the same trading partner"),
+    ("symbol", "the same token symbol"),
+    ("name", "the same naming style"),
+]
+
+
+def _signal_group(key):
+    if key.startswith("same_creator_wallet"):
+        return "creator"
+    return {
+        "same_base_token": "base_token",
+        "same_base_symbol": "symbol",
+        "births_close_together": "births",
+        "same_dex": "dex",
+        "similar_early_volume_shape": "shape",
+        "same_peak_volume_band": "peak",
+        "adjacent_peak_volume_band": "peak",
+        "same_quote_symbol": "quote",
+        "same_name_style": "name",
+    }.get(key)
+
+
+def why_grouped(sig):
+    counts = sig.get("link_signals") or {}
+    agg = {}
+    for key, n in counts.items():
+        grp = _signal_group(key)
+        if grp:
+            agg[grp] = agg.get(grp, 0) + n
+    if not agg:
+        return ""
+    order = {g: i for i, (g, _p) in enumerate(_SIGNAL_GROUPS)}
+    phrases = dict(_SIGNAL_GROUPS)
+    top = sorted(agg.items(),
+                 key=lambda kv: (-kv[1], order[kv[0]]))[:3]
+    return ("Why they're grouped: mostly linked by "
+            + " · ".join(phrases[g] for g, _n in top) + ".")
+
+
+def span_phrase(first, last):
+    """Elapsed time between two datetimes, in plain words."""
+    if not first or not last:
+        return ""
+    d = (last - first).total_seconds() / 86400.0
+    if d < 1:
+        return "on the same day"
+    if d <= 2:
+        return "within 2 days"
+    if d <= 21:
+        return f"{round(d)} days apart"
+    if d <= 60:
+        return f"{round(d / 7)} weeks apart"
+    if d <= 550:
+        return f"{round(d / 30.44)} months apart"
+    return f"{d / 365.25:.1f} years apart"
+
+
+def month_year(dt):
+    return dt.strftime("%b %Y") if dt else "—"
+
+
+def family_headline(fam, members):
     sig = fam["signature"]
-    members = fam["member_cases"]
-    fid = fam["family_id"]
-    symbols = sig.get("base_symbols") or []
-    if len(members) == 1:
-        title = "One pool, a family of one"
-    elif len(symbols) == 1:
-        title = (f'{len(members)} {symbols[0]} pools, one family')
-    else:
-        title = f'{len(members)} pools, one family'
-    listing = join_and([
-        f'{c["name"]} ({c["dex_id"] or "unknown venue"}, born '
-        f'{day(c["birth"])})' for c in members])
-    case_ids = join_and([str(c["id"]) for c in members])
-    sentences = [
-        f"Cases {case_ids} — {listing} — share "
-        + ("one base token" if len(sig.get("base_tokens") or []) == 1
-           else "a base token")]
-    span = sig.get("birth_span") or {}
-    first, last = parse_ts(span.get("earliest")), parse_ts(span.get("latest"))
-    if first and last:
-        sentences[-1] += (
-            f' and were born between {day(span["earliest"])} and '
-            f'{day(span["latest"])} '
-            f'({(last.date() - first.date()).days} days apart)')
-    sentences[-1] += "."
-    if fam["scores"]:
-        sentences.append(
-            "Genealogy link scores: "
-            + join_and([f'{s:g}' for s in fam["scores"]]) + ".")
-    band_label = band_range_label(sig.get("peak_volume_bands"))
+    n = len(fam["members"])
     deaths = [c for c in members if c["kind"] == "death"]
-    if band_label and deaths:
-        sentences.append(
-            f"Their peaks fell in the {band_label} daily-volume "
-            f"bands, and they died between "
-            f"{day(min(c['dead_from'] for c in deaths))} and "
-            f"{day(max(c['dead_from'] for c in deaths))}.")
-    elif deaths:
-        sentences.append(
-            f"They died between "
-            f"{day(min(c['dead_from'] for c in deaths))} and "
-            f"{day(max(c['dead_from'] for c in deaths))}.")
-    body = " ".join(sentences)
+    risen = [c for c in members if c["kind"] == "resurrection"]
+    if n > 1 and len(deaths) == n:
+        outcome = "all dead" if n > 2 else "both dead"
+    elif n > 1 and len(risen) == n:
+        outcome = ("all back from the dead" if n > 2
+                   else "both back from the dead")
+    elif deaths and risen:
+        outcome = (f"{len(deaths)} dead, {len(risen)} back from "
+                   f"the dead")
+    else:
+        outcome = ""
+    if n == 1:
+        return "One pool, a family of one"
+    tokens = sig.get("base_tokens") or []
+    token_creators = sig.get("token_creators") or []
+    creator_wallets = sig.get("creator_wallets") or []
+    span = sig.get("birth_span") or {}
+    launched = span_phrase(parse_ts(span.get("earliest")),
+                           parse_ts(span.get("latest")))
+    if len(tokens) == 1 and len(token_creators) == 1:
+        tail = " · ".join(
+            x for x in (f"launched {launched}" if launched else "",
+                        outcome) if x)
+        return (f"{n} pools, one token, one creator"
+                + (f" — {tail}" if tail else ""))
+    if n >= 10 and (len(tokens) > 1 or len(creator_wallets) > 3):
+        head = (f"{n} pools woven into one web — several clusters "
+                f"chained together by shared creator wallets and "
+                f"tokens, not one single developer")
+        return head + (f" · {outcome}" if outcome else "")
+    if len(tokens) == 1:
+        trait = "all built on one token"
+    elif len(token_creators) == 1:
+        trait = "one creator wallet behind them all"
+    elif len(sig.get("base_symbols") or []) == 1:
+        trait = "all sharing one token symbol"
+    else:
+        trait = "linked by shared wallets, tokens and timing"
+    bits = [trait]
+    if launched:
+        bits.append(f"launched {launched}")
+    head = f"{n} pools, one family — " + ", ".join(bits)
+    return head + (f" · {outcome}" if outcome else "")
+
+
+def family_facts(fam, members):
+    sig = fam["signature"]
+    bits = []
+    span = sig.get("birth_span") or {}
+    first = parse_ts(span.get("earliest"))
+    last = parse_ts(span.get("latest"))
+    if first and last:
+        if first.date() == last.date():
+            bits.append(f"All launched on {day(span['earliest'])}.")
+        elif (first.year, first.month) == (last.year, last.month):
+            bits.append(f"Launched in {month_year(first)}.")
+        else:
+            bits.append(f"Launched between {month_year(first)} "
+                        f"and {month_year(last)}.")
+    deaths = [c for c in members if c["kind"] == "death"]
+    if deaths:
+        d0 = parse_ts(min(c["dead_from"] for c in deaths))
+        d1 = parse_ts(max(c["dead_from"] for c in deaths))
+        if d0 and d1 and (d0.year, d0.month) == (d1.year, d1.month):
+            bits.append(f"They died in {month_year(d0)}.")
+        elif d0 and d1:
+            bits.append(f"They died between {month_year(d0)} and "
+                        f"{month_year(d1)}.")
+    band_label = band_range_label(sig.get("peak_volume_bands"))
+    if band_label:
+        bits.append(f"Their busiest days saw {band_label} of "
+                    f"trading.")
+    return " ".join(bits)
+
+
+def member_chips(members):
+    chips = "".join(
+        f'<button class="famchip" onclick="openDetail({c["id"]})">'
+        f'{esc(c["name"])}</button>' for c in members)
+    return ('<p class="blocklabel">The pools in this family — '
+            'tap one for its full record</p>'
+            f'<div class="famchips">{chips}</div>')
+
+
+def strength_summary(fam, by_id):
+    links = fam.get("links") or []
+    if not links:
+        return ""
+    counts = {label: 0 for _lo, label, _r, _g in SCORE_BANDS}
+    for l in links:
+        counts[score_band(l["score"])] += 1
+    cells = []
+    for _lo, label, _rng, gloss in SCORE_BANDS:
+        if counts[label]:
+            cells.append(
+                f'<div class="cell"><div class="num">'
+                f'{counts[label]}</div><div class="lab">'
+                f'{esc(label)}</div><div class="sub">'
+                f'{esc(gloss)}</div></div>')
+    top = links[0]
+    a = by_id.get(top["a"], {}).get("name", "one pool")
+    b = by_id.get(top["b"], {}).get("name", "another pool")
+    strongest = (
+        f'<p class="strongest">Strongest link: <b>{esc(a)}</b> ↔ '
+        f'<b>{esc(b)}</b> — score {top["score"]:g} '
+        f'({esc(score_band(top["score"]).lower())}).</p>')
+    return ('<p class="blocklabel">How strong are the links?</p>'
+            f'<div class="strength">{"".join(cells)}</div>'
+            + strongest)
+
+
+def link_breakdown(link, by_id):
+    """The worked example: how the family's strongest link score
+    is built, from the signals recorded for that pair in
+    family_links. Point values are shown only when the known
+    weights add back up to the stored score — never invented."""
+    a = by_id.get(link["a"], {}).get("name", "one pool")
+    b = by_id.get(link["b"], {}).get("name", "another pool")
+    rows, total, known = [], 0.0, True
+    for sig in link["signals"]:
+        pts = signal_points(sig)
+        if pts is None:
+            known = False
+            continue
+        total += pts
+        rows.append((signal_phrase(sig), pts))
+    rows.sort(key=lambda r: -r[1])
+    out = ['<p class="techlabel">How the strongest link is '
+           'built</p>',
+           f'<p><b>{esc(a)}</b> ↔ <b>{esc(b)}</b> — score '
+           f'{link["score"]:g}:</p>']
+    if known and abs(total - link["score"]) <= 0.01:
+        body = "".join(
+            f'<div class="row"><span>{esc(phrase)}</span>'
+            f'<span class="pts">+{pts:g}</span></div>'
+            for phrase, pts in rows)
+        body += (f'<div class="row total"><span>Total</span>'
+                 f'<span class="pts">{link["score"]:g}</span></div>')
+        out.append(f'<div class="scorebreak">{body}</div>')
+        out.append(
+            '<p>These are the signals recorded for this pair when '
+            'the family tree was computed — the points above are '
+            'exactly what the score is made of.</p>')
+    else:
+        phrases = join_and([signal_phrase(s)
+                            for s in link["signals"]])
+        out.append(f"<p>What the two pools share: {esc(phrases)}"
+                   f".</p>")
+    return "".join(out)
+
+
+def family_technical(fam, by_id):
+    links = fam.get("links") or []
+    if not links:
+        return ""
+    legend_rows = "".join(
+        f'<div class="lrow"><span class="lband">{esc(rng)}</span>'
+        f'<span><b>{esc(label)}</b> — {esc(gloss)}.</span></div>'
+        for _lo, label, rng, gloss in SCORE_BANDS)
+    legend = (
+        '<p class="techlabel">What the scores mean</p>'
+        '<p>Every pair of pools in a family gets a <b>link '
+        'score</b>: points for what the two pools share. The same '
+        'creator wallet is worth the most (+6), then the same '
+        'token (+5), the same symbol (+3), and +1 or +0.5 for '
+        'smaller matches — the same exchange, a similar peak, a '
+        'similar start in life. A pair needs at least <b>4.0</b> '
+        'to count as linked at all.</p>'
+        f'<div class="legend">{legend_rows}</div>')
+    grid = "".join(
+        f'<span class="scorecell">{l["score"]:g}</span>'
+        for l in links)
+    scores = (
+        f'<p class="techlabel">Every link score in this family '
+        f'({len(links)} linked pairs)</p>'
+        f'<div class="scoregrid">{grid}</div>')
+    return ("<details><summary>Technical details — link scores, "
+            "and how the strongest one is built</summary>"
+            + legend + link_breakdown(links[0], by_id) + scores
+            + "</details>")
+
+
+def recurrence_note(fam):
     th, sh = fam["token_hits"], fam["symbol_only_hits"]
-    recurrence = (
-        f"In the wider archive, {th} non-case "
-        f"{'pool shares' if th == 1 else 'pools share'} this "
-        f"family's base token and {sh} more "
-        f"{'shares' if sh == 1 else 'share'} only the symbol. Both "
-        f"are counted, not flagged — the birth flag fires only on a "
-        f"strong per-pool match.")
-    return (f'<div class="plot">\n<h3>{esc(title)}</h3>\n'
-            f"<p>{esc(body)}</p>\n<p>{esc(recurrence)}</p>\n</div>")
+    if th == 0 and sh == 0:
+        return ("No other pool in the archive runs on this "
+                "family's token or shares its symbol.")
+    bits = []
+    if th:
+        bits.append(f"{th} other "
+                    f"{'pool runs' if th == 1 else 'pools run'} "
+                    f"on this family's token")
+    if sh:
+        bits.append(f"{sh} more only share its symbol")
+    return ("In the wider archive, " + " and ".join(bits) + ". "
+            "They are counted, not flagged — a pool is only "
+            "flagged when its own match is strong.")
+
+
+def family_plot(fam):
+    members = fam["member_cases"]
+    by_id = {c["id"]: c for c in members}
+    parts = ['<div class="plot">']
+    parts.append(
+        f"<h3>{esc(family_headline(fam, members))}</h3>")
+    why = why_grouped(fam["signature"])
+    if why:
+        parts.append(f'<p class="famwhy">{esc(why)}</p>')
+    facts = family_facts(fam, members)
+    if facts:
+        parts.append(f'<p class="famfacts">{esc(facts)}</p>')
+    if members:
+        parts.append(member_chips(members))
+    parts.append(strength_summary(fam, by_id))
+    parts.append(
+        f'<p class="famnote">{esc(recurrence_note(fam))}</p>')
+    parts.append(family_technical(fam, by_id))
+    parts.append(
+        f'<p class="addr">Family record {esc(fam["family_id"])}'
+        f'</p>')
+    parts.append("</div>")
+    return "\n".join(p for p in parts if p)
 
 
 def plain_bullet(line):
@@ -1396,7 +1771,7 @@ def render(g):
              f'{g["candidates_remaining"]:,} history candidates '
              f'remaining'),
         tile(f'{len(deaths)} deaths · {len(resurrections)} '
-             f'resurrections', "Confirmed cases",
+             f'resurrections', "Confirmed records",
              "proven from CoinGecko daily OHLCV"),
     ]
     states_num = (f'{sc.get("active", 0):,} active · '
@@ -1445,7 +1820,7 @@ def render(g):
             items = []
             for f in early["flagged"]:
                 cases_txt = join_and(f["case_names"]) \
-                    if f["case_names"] else "a confirmed case"
+                    if f["case_names"] else "a token that already died"
                 items.append(
                     f'<li><span class="wname">'
                     f'{esc(f["name"])}</span>'
@@ -1492,12 +1867,17 @@ def render(g):
     else:
         L.append("<h2>Family plots</h2>")
     if g["families"]:
+        L.append('<p style="color:#b9bfa9;max-width:68ch">A '
+                 'family is a group of pools that look like they '
+                 'came from the same hands — the same token, the '
+                 'same creator wallet, or the same launch pattern. '
+                 'Tap any name to open its full record.</p>')
         for fam in g["families"]:
             L.append(family_plot(fam))
     else:
         L.append('<p style="color:#b9bfa9">No family has formed '
-                 'among the confirmed cases yet — genealogy links '
-                 'cases only when their birth patterns match '
+                 'among the confirmed records yet — pools are '
+                 'grouped only when their birth patterns match '
                  'strongly.</p>')
     L.append("</section>")
 
@@ -1570,8 +1950,8 @@ def render(g):
         f"({esc(g['generated_local'])} WIB). The archive is filled "
         f"by the patrol (poller.py, every 30 min; {esc(poll_text)}) "
         f"and the detector (detect.py; latest classification "
-        f"computed {esc(g['states_computed_at'])}). Per-case "
-        f"figures come from the evidence stored with each case, "
+        f"computed {esc(g['states_computed_at'])}). Each pool's "
+        f"figures come from the evidence stored with its record, "
         f"sourced from the CoinGecko onchain daily OHLCV endpoint "
         f"for that pool. Watch figures are the last stored "
         f"readings, not live calls. This page is generated by "
