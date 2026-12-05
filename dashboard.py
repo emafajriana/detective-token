@@ -440,7 +440,7 @@ footer { margin-top:44px; border-top:1px solid #263325; padding:16px 0 30px; col
 # EMPTY = fallback disabled and the page behaves exactly as in
 # step 13. After Firli deploys the Worker and sends its
 # workers.dev URL, paste it here and regenerate + republish.
-LOOKUP_ENDPOINT = ""
+LOOKUP_ENDPOINT = "https://detective-token-lookup.xfirlix.workers.dev"
 
 # Client-side CA search (step 13; warning layer + live-lookup
 # fallback added in step 14). The two JSON blobs, the candidate
