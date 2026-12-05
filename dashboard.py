@@ -22,6 +22,14 @@ produced a file (the same guarded hook brief.py uses); a family
 plot renders per family in the families table, or an explicit
 "no family yet" note when there are none.
 
+Step 13 adds a token CA search box: the page embeds ONE compact
+record per pools-table row (completeness is the point — every
+archived pool must be findable; fields are kept small instead)
+plus a case overlay keyed by pool address, because the confirmed
+case pools live in the detector's candidate set, not in pools.
+The search itself is client-side JavaScript over that embedded
+index — the page still makes zero external requests.
+
 Usage:
   python3 dashboard.py once
 
@@ -303,6 +311,44 @@ def gather(conn, now_utc):
     # brief.py — (filename, markdown bullets) or None.
     date_str = gen_dt.astimezone(BANGKOK).strftime("%Y-%m-%d")
     g["analysis"] = brief.latest_analysis_headlines("en", date_str)
+
+    # ---- Token CA search index (step 13) ------------------------
+    # One compact record per pools-table row: [pool address, base
+    # mint, base symbol, quote symbol, dex, pool created date,
+    # latest detector state]. Case facts ride in an overlay keyed
+    # by pool address (the case pools are NOT in pools — they come
+    # from the detector's history candidates), carrying everything
+    # the search result card prints: kind, death/revival dates,
+    # family, and the resolved creator wallets.
+    g["search_pools"] = [
+        list(row) for row in conn.execute(
+            "SELECT p.address, p.base_token, p.base_symbol,"
+            " p.quote_symbol, p.dex_id,"
+            " substr(p.pool_created_at, 1, 10), s.state"
+            " FROM pools p LEFT JOIN pool_states s"
+            " ON s.pool_address = p.address"
+            " ORDER BY p.base_token, p.address")]
+    g["search_cases"] = {}
+    for case in cases:
+        crow = conn.execute(
+            "SELECT token_mint, token_creator, pool_creator"
+            " FROM case_creators WHERE case_id = ?",
+            (case["id"],)).fetchone()
+        ident = case["features"].get("identity") or {}
+        g["search_cases"][case["pool_address"]] = {
+            "k": case["kind"],
+            "df": (case["dead_from"] or "")[:10] or None,
+            "ra": (case["revived_at"] or "")[:10] or None,
+            "f": g["family_of"].get(case["id"]),
+            "m": (crow[0] if crow else None)
+                 or ident.get("base_token"),
+            "tc": crow[1] if crow else None,
+            "pc": crow[2] if crow else None,
+            "s": ident.get("base_symbol"),
+            "q": ident.get("quote_symbol"),
+            "d": case["dex_id"],
+            "c": (case["birth"] or "")[:10] or None,
+        }
     return g
 
 
@@ -343,7 +389,172 @@ h2 { color:#cfe3b8; font-size:1.25rem; border-bottom:1px solid #263325; padding-
 .wvol { color:#cfe3b8; font-variant-numeric:tabular-nums; }
 .headlines { color:#b9bfa9; }
 .headlines li { margin-bottom:.5rem; }
+.searchbox { margin-top:16px; }
+.searchbox input { width:100%; padding:12px 14px; background:#0d120c; border:1px solid #2c3a2a; border-radius:8px; color:#eef0dd; font-size:1rem; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+.searchbox input:focus { outline:none; border-color:#8fbf6f; }
+#ca-results { margin-top:14px; }
+.hit { background:#10150f; border:1px solid #2c3a2a; border-radius:12px; padding:16px 18px; margin-bottom:12px; }
+.hit h3 { margin:0 0 .3rem; color:#eef0dd; }
+.mintline { color:#9aa78d; font-size:.88rem; }
+.mintline details { display:inline-block; margin-left:6px; }
+.mintline summary { cursor:pointer; color:#8fbf6f; font-size:.8rem; }
+.mintline code { word-break:break-all; }
+.mono { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:.82rem; }
+.poollist { list-style:none; margin:10px 0 0; padding:0; }
+.poollist li { padding:8px 0; border-top:1px solid #1d281c; }
+.badge { border-radius:6px; padding:1px 7px; font-size:.68rem; letter-spacing:.08em; text-transform:uppercase; margin-left:6px; vertical-align:middle; }
+.b-active { background:#2c4a24; color:#b9d99a; }
+.b-fading { background:#4a3d1e; color:#e3cf8f; }
+.b-dead { background:#3d2323; color:#d99a9a; }
+.b-risen { background:#31402a; color:#a9cc7e; border:1px solid #57763c; }
+.b-none { background:#232823; color:#8a947f; }
+.casefacts { margin-top:6px; font-size:.86rem; color:#b9bfa9; }
 footer { margin-top:44px; border-top:1px solid #263325; padding:16px 0 30px; color:#7d8b6d; font-size:.83rem; }
+"""
+
+
+# Client-side CA search (step 13). The two JSON blobs and the
+# candidate count are substituted in render(); everything else is
+# fixed. ArchiveSearch is a top-level var on purpose: the same
+# functions the page runs can be exercised headlessly in node
+# against the rendered file. All dynamic values pass through
+# esc() before they reach innerHTML.
+SEARCH_JS = r"""
+var DT_POOLS = __POOLS_JSON__;
+var DT_CASES = __CASES_JSON__;
+var DT_CANDS = __CANDS__;
+var ArchiveSearch = (function () {
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c];
+    });
+  }
+  function short(a) {
+    return (!a || a.length <= 12) ? (a || "—") : a.slice(0, 6) + "…" + a.slice(-4);
+  }
+  function badge(rec) {
+    if (rec.k === "resurrection") return '<span class="badge b-risen">resurrected</span>';
+    if (rec.k === "death") return '<span class="badge b-dead">dead</span>';
+    if (rec.st === "active") return '<span class="badge b-active">active</span>';
+    if (rec.st === "fading") return '<span class="badge b-fading">fading</span>';
+    return '<span class="badge b-none">unclassified</span>';
+  }
+  function collect() {
+    var recs = [], seen = {};
+    DT_POOLS.forEach(function (r) {
+      var rec = {p: r[0], m: r[1], s: r[2], q: r[3], d: r[4], c: r[5], st: r[6]};
+      var cs = DT_CASES[rec.p];
+      if (cs) { rec.k = cs.k; rec.df = cs.df; rec.ra = cs.ra; rec.f = cs.f; rec.tc = cs.tc; rec.pc = cs.pc; }
+      recs.push(rec); seen[rec.p] = 1;
+    });
+    Object.keys(DT_CASES).forEach(function (addr) {
+      if (seen[addr]) return;
+      var cs = DT_CASES[addr];
+      recs.push({p: addr, m: cs.m, s: cs.s, q: cs.q, d: cs.d, c: cs.c, st: null,
+                 k: cs.k, df: cs.df, ra: cs.ra, f: cs.f, tc: cs.tc, pc: cs.pc});
+    });
+    return recs;
+  }
+  var ALL = collect();
+  function score(rec, q, ql) {
+    if (rec.m && rec.m === q) return 0;
+    if (rec.p === q) return 1;
+    if (rec.m && rec.m.indexOf(q) === 0) return 2;
+    if (rec.s && rec.s.toLowerCase() === ql) return 3;
+    if (rec.p.indexOf(q) !== -1 || (rec.m && rec.m.indexOf(q) !== -1)) return 4;
+    if (rec.s && rec.s.toLowerCase().indexOf(ql) !== -1) return 5;
+    return -1;
+  }
+  function search(qRaw) {
+    var q = (qRaw || "").trim();
+    if (q.length < 2) return {query: q, groups: [], total: 0, tooShort: true};
+    var ql = q.toLowerCase(), hits = [];
+    ALL.forEach(function (rec) {
+      var s = score(rec, q, ql);
+      if (s >= 0) hits.push({s: s, rec: rec});
+    });
+    hits.sort(function (a, b) { return a.s - b.s; });
+    var groups = [], byKey = {};
+    hits.forEach(function (h) {
+      var key = h.rec.m || ("pool:" + h.rec.p);
+      if (!byKey[key]) {
+        byKey[key] = {mint: h.rec.m, symbol: h.rec.s, best: h.s, pools: []};
+        groups.push(byKey[key]);
+      }
+      if (h.s < byKey[key].best) byKey[key].best = h.s;
+      if (!byKey[key].symbol && h.rec.s) byKey[key].symbol = h.rec.s;
+      byKey[key].pools.push(h.rec);
+    });
+    groups.forEach(function (g) {
+      g.pools.sort(function (a, b) {
+        var ka = a.k ? 0 : 1, kb = b.k ? 0 : 1;
+        if (ka !== kb) return ka - kb;
+        return a.p < b.p ? -1 : (a.p > b.p ? 1 : 0);
+      });
+    });
+    groups.sort(function (a, b) { return a.best - b.best; });
+    return {query: q, groups: groups, total: hits.length, tooShort: false};
+  }
+  function poolLine(rec) {
+    var h = '<li><span class="mono" title="' + esc(rec.p) + '">' + esc(short(rec.p)) + "</span> " + badge(rec) +
+      '<br><span class="dim">' + esc(rec.s || "?") + " / " + esc(rec.q || "?") + " · " +
+      esc(rec.d || "unknown venue") + (rec.c ? " · pool created " + esc(rec.c) : "") + "</span>";
+    if (rec.k) {
+      h += '<div class="casefacts">';
+      if (rec.k === "resurrection") {
+        h += "Confirmed resurrection — dead since " + esc(rec.df || "—") + ", rose again " + esc(rec.ra || "—") + ".";
+      } else {
+        h += "Confirmed death — dead since " + esc(rec.df || "—") + ".";
+      }
+      if (rec.f) h += ' Family: <span class="famtag">' + esc(rec.f) + "</span>.";
+      if (rec.tc) h += '<br>Token creator: <span class="mono" title="' + esc(rec.tc) + '">' + esc(short(rec.tc)) + "</span>";
+      if (rec.pc) h += '<br>Pool creator: <span class="mono" title="' + esc(rec.pc) + '">' + esc(short(rec.pc)) + "</span>";
+      h += "</div>";
+    }
+    return h + "</li>";
+  }
+  function render(qRaw) {
+    var r = search(qRaw);
+    if (r.tooShort) {
+      return '<p class="dim">Paste a full token CA for an exact match, or type at least 2 characters of a symbol or address.</p>';
+    }
+    if (!r.groups.length) {
+      return '<div class="hit"><h3>Not in the archive yet</h3><p>No archived pool matches <span class="mono">' +
+        esc(r.query) + "</span>. The archive covers every Solana pool the patrol has recorded since 2 Dec 2026 (" +
+        DT_POOLS.length.toLocaleString("en-US") + " pools and counting), plus " +
+        DT_CANDS.toLocaleString("en-US") + " older pools the detector is working through as history candidates. " +
+        "A token with no pool in either set has not been seen by the patrol.</p></div>";
+    }
+    var LIMIT = 40, shown = 0, truncated = false, parts = [];
+    r.groups.forEach(function (g) {
+      if (shown >= LIMIT) { truncated = true; return; }
+      var poolsHtml = "";
+      g.pools.forEach(function (rec) {
+        if (shown < LIMIT) { poolsHtml += poolLine(rec); shown++; }
+        else { truncated = true; }
+      });
+      var head = '<div class="hit"><h3>' + esc(g.symbol || "Unknown token") + "</h3>";
+      if (g.mint) {
+        head += '<div class="mintline">Mint <span class="mono" title="' + esc(g.mint) + '">' + esc(short(g.mint)) +
+          '</span> <details><summary>full CA</summary><code class="mono">' + esc(g.mint) + "</code></details></div>";
+      }
+      parts.push(head + '<ul class="poollist">' + poolsHtml + "</ul></div>");
+    });
+    var note = '<p class="dim">' + r.total + (r.total === 1 ? " matching pool" : " matching pools") + " in the archive.</p>";
+    if (truncated) note += '<p class="dim">Showing the first ' + LIMIT + " — paste the full CA for an exact match.</p>";
+    return note + parts.join("");
+  }
+  return {search: search, render: render, count: ALL.length};
+})();
+(function () {
+  var input = document.getElementById("ca-q"), out = document.getElementById("ca-results");
+  if (!input || !out) return;
+  function go() { out.innerHTML = ArchiveSearch.render(input.value); }
+  input.addEventListener("input", go);
+  input.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { e.preventDefault(); go(); }
+  });
+})();
 """
 
 
@@ -498,6 +709,21 @@ def render(g):
              '→ Analisis</div>')
     L.append("</header>")
 
+    # ---- Token CA search ------------------------------------------
+    L.append("<section>")
+    L.append("<h2>Search the archive — token CA</h2>")
+    L.append('<p style="color:#b9bfa9">Every pool in the archive '
+             'is embedded in this page. Paste a token contract '
+             'address (CA / mint), a pool address, or a symbol — '
+             'the search runs locally in your browser; no request '
+             'leaves the page.</p>')
+    L.append('<div class="searchbox"><input id="ca-q" type="text" '
+             'autocomplete="off" spellcheck="false" '
+             'placeholder="Paste a token CA (mint), pool address, '
+             'or symbol…"></div>')
+    L.append('<div id="ca-results"></div>')
+    L.append("</section>")
+
     # ---- The grounds, in numbers --------------------------------
     L.append("<section>")
     L.append("<h2>The grounds, in numbers</h2>")
@@ -643,6 +869,17 @@ def render(g):
     L.append(f"<p>{esc(ATTRIBUTION)}</p>")
     L.append("</footer>")
     L.append("</div>")
+    pools_json = json.dumps(
+        g["search_pools"], separators=(",", ":"),
+        ensure_ascii=True).replace("</", "<\\/")
+    cases_json = json.dumps(
+        g["search_cases"], separators=(",", ":"),
+        ensure_ascii=True).replace("</", "<\\/")
+    script = (SEARCH_JS
+              .replace("__POOLS_JSON__", pools_json)
+              .replace("__CASES_JSON__", cases_json)
+              .replace("__CANDS__", str(g["candidates_total"])))
+    L.append(f"<script>{script}</script>")
     L.append("</body>")
     L.append("</html>")
     return "\n".join(L) + "\n"
