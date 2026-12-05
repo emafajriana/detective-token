@@ -44,6 +44,19 @@ token with a clean creator gets a neutral note that explicitly
 says the clean record is NOT a safety guarantee. Searched tokens
 are never written into the archive — the lookup is read-only.
 
+Step 17 makes every case card (graves and risen alike) clickable:
+it opens a detail panel for that case — full mint and pool
+addresses, the stored life/death facts, the creator wallets with
+blacklist/watchlist badges, the family members (clicking one swaps
+the panel to that case) and a chart. The chart is an inline SVG
+drawn at generation time from the key points the archive actually
+stores for the case (first-day volume, birth-window peak, lifetime
+peak, quiet-stretch maximum at death, revival day, latest reading).
+The detector archives summary points, not a daily series — the
+chart says so, and no series is fabricated. All panels are
+pre-rendered into the page by this generator, so the 3-hourly
+refresh keeps the feature with zero external requests.
+
 Step 16 adds an "Early warning" section: poolcreators.py resolves
 the creator wallets of the pools the detector currently calls
 FADING (the pre-death population), and the section reports how
@@ -245,6 +258,48 @@ def gather(conn, now_utc):
         dead_dt = parse_ts(case["dead_from"])
         case["days_dead"] = (
             (gen_dt.date() - dead_dt.date()).days if dead_dt else None)
+        # Step 17 detail data: identity extras, creators, and the
+        # chart key points — every point a value the archive
+        # actually stored for this case (see module docstring).
+        case["mint"] = ident.get("base_token")
+        case["quote_symbol"] = ident.get("quote_symbol")
+        crow = conn.execute(
+            "SELECT token_mint, token_creator, pool_creator"
+            " FROM case_creators WHERE case_id = ?",
+            (case["id"],)).fetchone()
+        case["creators"] = (
+            {"token_mint": crow[0], "token_creator": crow[1],
+             "pool_creator": crow[2]} if crow else {})
+        if not case["mint"]:
+            case["mint"] = case["creators"].get("token_mint")
+        bw = case["features"].get("birth_window") or {}
+        pts = {}
+
+        def add_point(date_text, value, label):
+            if not date_text or value is None:
+                return
+            d = date_text[:10]
+            if d in pts:
+                if value > pts[d][0]:
+                    pts[d] = (value, pts[d][1] + " · " + label)
+            else:
+                pts[d] = (float(value), label)
+
+        add_point(bw.get("window_first_day"),
+                  bw.get("first_day_volume_usd"), "first day")
+        add_point(bw.get("peak_day_within_window"),
+                  bw.get("peak_daily_volume_in_window_usd"),
+                  "early peak")
+        add_point(case["peak_day"], case["peak_volume"],
+                  "lifetime peak")
+        add_point(case["dead_from"], case["quiet_max"],
+                  "death begins (quiet-stretch max)")
+        add_point(case["revived_at"],
+                  ev.get("revival_daily_volume_usd"), "revival day")
+        add_point(case["dead_to"], case["latest_volume"],
+                  "latest reading")
+        case["chart_points"] = sorted(
+            (d, v, lbl) for d, (v, lbl) in pts.items())
         cases.append(case)
     g["cases"] = cases
     g["deaths"] = [c for c in cases if c["kind"] == "death"]
@@ -340,6 +395,8 @@ def gather(conn, now_utc):
     # optional tables: absent on a DB poolcreators has not
     # visited yet.
     g["early"] = None
+    g["blacklist_wallets"] = set()
+    g["watchlist_wallets"] = set()
     try:
         death_wallets = {}
         for wallet, case_ids_json in conn.execute(
@@ -400,6 +457,8 @@ def gather(conn, now_utc):
         watchlist = [w for w, mints in by_creator.items()
                      if w not in blacklist_wallets
                      and len({m for m in mints if m}) >= 3]
+        g["blacklist_wallets"] = set(blacklist_wallets)
+        g["watchlist_wallets"] = set(watchlist)
         g["early"] = {"resolved": covered, "flagged": flagged,
                       "flagged_pools": len({f["pool_address"]
                                              for f in flagged}),
@@ -515,6 +574,31 @@ h2 { color:#cfe3b8; font-size:1.25rem; border-bottom:1px solid #263325; padding-
 .warnbanner strong { letter-spacing:.03em; }
 .neutralnote { margin-top:10px; font-size:.88rem; line-height:1.5; color:#b9bfa9; border:1px dashed #2c3a2a; border-radius:8px; padding:10px 12px; }
 footer { margin-top:44px; border-top:1px solid #263325; padding:16px 0 30px; color:#7d8b6d; font-size:.83rem; }
+.stone.clickable { cursor:pointer; }
+.stone.clickable:hover, .stone.clickable:focus { border-color:#8fbf6f; outline:none; }
+.stone .hint { margin-top:.7rem; color:#8fbf6f; font-size:.78rem; letter-spacing:.06em; }
+.b-blacklist { background:#5a1f1f; color:#ffb3a7; border:1px solid #c0392b; }
+.b-watchlist { background:#4a3d1e; color:#e3cf8f; border:1px solid #d29a26; }
+#detail-overlay { position:fixed; inset:0; background:rgba(4,6,4,.82); z-index:50; overflow-y:auto; padding:26px 14px 40px; }
+#detail-overlay[hidden] { display:none; }
+.detail-panel { max-width:680px; margin:0 auto; background:linear-gradient(180deg,#171f16,#10150f); border:1px solid #3a4d33; border-radius:14px; padding:24px 26px 20px; box-shadow:0 12px 40px rgba(0,0,0,.6); }
+.detail-panel[hidden] { display:none; }
+.detail-panel h3 { margin:.2rem 0 .1rem; color:#eef0dd; font-size:1.35rem; }
+.detail-close { float:right; background:#232823; color:#d9dcc9; border:1px solid #3a4d33; border-radius:8px; padding:5px 12px; cursor:pointer; font-size:.85rem; }
+.detail-close:hover { border-color:#8fbf6f; }
+.detail-panel dl { margin:0; font-size:.92rem; }
+.detail-panel dt { color:#7d8b6d; font-size:.72rem; text-transform:uppercase; letter-spacing:.09em; margin-top:.55rem; }
+.detail-panel dd { margin:0; color:#d9dcc9; }
+.addrrow { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:.8rem; word-break:break-all; color:#cfe3b8; }
+.copybtn { background:#232823; color:#b9d99a; border:1px solid #3a4d33; border-radius:6px; padding:1px 8px; margin-left:8px; cursor:pointer; font-size:.72rem; vertical-align:middle; }
+.copybtn:hover { border-color:#8fbf6f; }
+.chartbox { margin-top:14px; background:#0d120c; border:1px solid #263325; border-radius:10px; padding:12px 10px 6px; }
+.chartbox svg { width:100%; height:auto; display:block; }
+.chartcap { color:#8a947f; font-size:.8rem; margin:.45rem 2px .2rem; }
+.famchips { margin-top:6px; display:flex; flex-wrap:wrap; gap:8px; }
+.famchip { background:#1d2a17; color:#cfe3b8; border:1px solid #3a4d33; border-radius:999px; padding:4px 12px; cursor:pointer; font-size:.85rem; }
+.famchip:hover { border-color:#8fbf6f; }
+.famchip.current { background:#31402a; color:#eef0dd; cursor:default; }
 """
 
 
@@ -874,6 +958,61 @@ var ArchiveSearch = (function () {
 """
 
 
+# Step 17: case-detail overlay controls. Plain top-level
+# functions like ArchiveSearch, so the rendered script stays
+# exercisable headlessly. Panels are pre-rendered by detail_panel()
+# and only shown/hidden here — no data is built client-side.
+DETAIL_JS = r"""
+function openDetail(id) {
+  var ov = document.getElementById("detail-overlay");
+  if (!ov) return;
+  var panels = ov.querySelectorAll(".detail-panel");
+  for (var i = 0; i < panels.length; i++) panels[i].hidden = true;
+  var p = document.getElementById("detail-" + id);
+  if (!p) return;
+  p.hidden = false;
+  ov.hidden = false;
+  ov.scrollTop = 0;
+  document.body.style.overflow = "hidden";
+}
+function closeDetail() {
+  var ov = document.getElementById("detail-overlay");
+  if (ov) ov.hidden = true;
+  document.body.style.overflow = "";
+}
+function copyText(btn) {
+  var t = btn.getAttribute("data-copy") || "";
+  function done() {
+    var old = btn.textContent;
+    btn.textContent = "copied";
+    setTimeout(function () { btn.textContent = old; }, 1200);
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(t).then(done, done);
+  } else {
+    var ta = document.createElement("textarea");
+    ta.value = t;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); } catch (e) {}
+    document.body.removeChild(ta);
+    done();
+  }
+}
+document.addEventListener("keydown", function (e) {
+  if (e.key === "Escape") closeDetail();
+});
+(function () {
+  var ov = document.getElementById("detail-overlay");
+  if (ov) {
+    ov.addEventListener("click", function (e) {
+      if (e.target === ov) closeDetail();
+    });
+  }
+})();
+"""
+
+
 def tile(num, label, sub):
     return (f'<div class="tile"><div class="tile-num">{esc(num)}</div>'
             f'<div class="tile-label">{esc(label)}</div>'
@@ -920,7 +1059,10 @@ def stone(case, family_of):
     dl = "".join(f"<dt>{esc(k)}</dt><dd>{v}</dd>" for k, v in rows)
     risen = case["kind"] == "resurrection"
     return (
-        f'<article class="stone{" risen" if risen else ""}">\n'
+        f'<article class="stone clickable{" risen" if risen else ""}"'
+        f' role="button" tabindex="0" data-case="{case["id"]}"'
+        f' onclick="openDetail({case["id"]})"'
+        f' onkeydown="if(event.key===\'Enter\')openDetail({case["id"]})">\n'
         f'<div class="rip">{"RISEN" if risen else "R.I.P."}</div>\n'
         f'<h3>{esc(case["name"])}{famtag}</h3>\n'
         f'<div class="dates">{esc(day(case["birth"]))} — '
@@ -928,7 +1070,197 @@ def stone(case, family_of):
         f"<dl>\n{dl}\n</dl>\n"
         f'<div class="addr" title="{esc(case["pool_address"])}">'
         f'{esc(short_addr(case["pool_address"]))}</div>\n'
+        f'<div class="hint">Tap for chart &amp; full record</div>\n'
         f"</article>")
+
+
+def svg_chart(case):
+    """Key-points chart as inline SVG, drawn from the points the
+    archive stored for this case (case['chart_points']). Linear
+    scale: a dead token's flatline near zero is the true shape.
+    Returns '' when fewer than two points exist."""
+    pts = case.get("chart_points") or []
+    if len(pts) < 2:
+        return ""
+    W, H = 560, 190
+    PL, PR, PT, PB = 8, 8, 20, 22
+    dates = [parse_ts(d + "T00:00:00Z") for d, _, _ in pts]
+    t0, t1 = dates[0], dates[-1]
+    span = max((t1 - t0).total_seconds(), 86400.0)
+    vmax = max(v for _, v, _ in pts) * 1.12 or 1.0
+    floor = case.get("floor") or QUIET_DAY_USD
+
+    def X(dt):
+        return PL + (W - PL - PR) * ((dt - t0).total_seconds() / span)
+
+    def Y(v):
+        return PT + (H - PT - PB) * (1 - v / vmax)
+
+    parts = [f'<svg viewBox="0 0 {W} {H}" '
+             f'xmlns="http://www.w3.org/2000/svg" role="img">']
+    if 0 < floor < vmax:
+        fy = Y(floor)
+        parts.append(
+            f'<line x1="{PL}" y1="{fy:.1f}" x2="{W - PR}" '
+            f'y2="{fy:.1f}" stroke="#57763c" stroke-width="1" '
+            f'stroke-dasharray="5 4"/>'
+            f'<text x="{W - PR}" y="{fy - 4:.1f}" fill="#7d8b6d" '
+            f'font-size="9" text-anchor="end">death floor '
+            f'{esc(money(floor))}/day</text>')
+    coords = " ".join(f"{X(dt):.1f},{Y(v):.1f}"
+                      for dt, (_, v, _) in zip(dates, pts))
+    parts.append(f'<polyline points="{coords}" fill="none" '
+                 f'stroke="#8fbf6f" stroke-width="2"/>')
+    for dt, (d, v, _lbl) in zip(dates, pts):
+        x, y = X(dt), Y(v)
+        parts.append(
+            f'<circle cx="{x:.1f}" cy="{y:.1f}" r="3.5" '
+            f'fill="#cfe3b8"/>'
+            f'<text x="{x:.1f}" y="{y - 8:.1f}" fill="#d9dcc9" '
+            f'font-size="10" text-anchor="middle">'
+            f'{esc(money(v))}</text>')
+    parts.append(
+        f'<text x="{PL}" y="{H - 6}" fill="#7d8b6d" font-size="9">'
+        f'{esc(pts[0][0])}</text>'
+        f'<text x="{W - PR}" y="{H - 6}" fill="#7d8b6d" '
+        f'font-size="9" text-anchor="end">{esc(pts[-1][0])}</text>')
+    parts.append("</svg>")
+    legend = " · ".join(f"{esc(d)}: {esc(lbl)}"
+                        for d, _v, lbl in pts)
+    return (f'<div class="chartbox">{"".join(parts)}'
+            f'<p class="chartcap">Daily volume, key points only — '
+            f'the detector archives these stored summary points, '
+            f'not a full daily series. Points: {legend}.</p></div>')
+
+
+def wallet_badges(wallet, g):
+    if not wallet:
+        return ""
+    out = ""
+    if wallet in (g.get("blacklist_wallets") or set()):
+        out += (' <span class="badge b-blacklist">blacklist — '
+                'death record</span>')
+    elif wallet in (g.get("watchlist_wallets") or set()):
+        out += (' <span class="badge b-watchlist">watchlist dev'
+                '</span>')
+    return out
+
+
+def detail_panel(case, g):
+    fam_id = g["family_of"].get(case["id"])
+    famtag = (f' <span class="famtag">{esc(fam_id)}</span>'
+              if fam_id else "")
+    kind_badge = ('<span class="badge b-risen">resurrected</span>'
+                  if case["kind"] == "resurrection"
+                  else '<span class="badge b-dead">dead</span>')
+    creators = case.get("creators") or {}
+
+    def addr_row(label, address):
+        if not address:
+            return (f"<dt>{esc(label)}</dt>"
+                    f'<dd><span class="dim">not resolved</span></dd>')
+        return (f"<dt>{esc(label)}</dt><dd>"
+                f'<span class="addrrow">{esc(address)}</span>'
+                f'<button class="copybtn" data-copy="'
+                f'{esc(address)}" onclick="copyText(this)">copy'
+                f"</button></dd>")
+
+    def wallet_row(label, wallet):
+        if not wallet:
+            return (f"<dt>{esc(label)}</dt>"
+                    f'<dd><span class="dim">not resolved</span></dd>')
+        return (f"<dt>{esc(label)}</dt><dd>"
+                f'<span class="addrrow">{esc(wallet)}</span>'
+                f"{wallet_badges(wallet, g)}"
+                f'<button class="copybtn" data-copy="'
+                f'{esc(wallet)}" onclick="copyText(this)">copy'
+                f"</button></dd>")
+
+    rows = []
+    if case["dex_id"]:
+        rows.append(("Venue", esc(case["dex_id"])))
+    rows.append(("Pool created", esc(day(case["birth"]))))
+    if case["peak_volume"] is not None:
+        rows.append(("Peak daily volume",
+                     f'{money(case["peak_volume"])} '
+                     f'<span class="dim">on '
+                     f'{esc(day(case["peak_day"]))}</span>'))
+    ev = case["evidence"]
+    if case["kind"] == "resurrection":
+        rows.append(("Quiet window",
+                     f'{esc(day(case["dead_from"]))} — '
+                     f'{esc(day(case["dead_to"]))} · '
+                     f'{esc(case["dead_days"])} days under '
+                     f'{money(case["floor"])}/day (max '
+                     f'{money(case["quiet_max"])}/day)'))
+        rows.append(("Rose again",
+                     f'{esc(day(case["revived_at"]))} · '
+                     f'{money(ev.get("revival_daily_volume_usd"))} '
+                     f'in a day'))
+    else:
+        dead_since = esc(day(case["dead_from"]))
+        if case["days_dead"] is not None:
+            dead_since += f' · {case["days_dead"]} days dead'
+        rows.append(("Dead since", dead_since))
+        if case["dead_days"] is not None:
+            rows.append(("Quiet stretch",
+                         f'{case["dead_days"]} days under '
+                         f'{money(case["floor"])}/day (max '
+                         f'{money(case["quiet_max"])}/day)'))
+    if case["latest_volume"] is not None:
+        rows.append(("Latest reading",
+                     f'{money(case["latest_volume"])}/24h'))
+    rows.append(("Detected at", esc(day(case["detected_at"]))))
+    dl = "".join(f"<dt>{esc(k)}</dt><dd>{v}</dd>" for k, v in rows)
+
+    fam_html = ""
+    fam = next((f for f in g["families"]
+                if f["family_id"] == fam_id), None)
+    if fam and len(fam["member_cases"]) > 1:
+        chips = []
+        for m in fam["member_cases"]:
+            if m["id"] == case["id"]:
+                chips.append(
+                    f'<span class="famchip current">'
+                    f'{esc(m["name"])} (this case)</span>')
+            else:
+                chips.append(
+                    f'<button class="famchip" '
+                    f'onclick="openDetail({m["id"]})">'
+                    f'{esc(m["name"])}</button>')
+        fam_html = (f"<dt>Family {esc(fam_id)} — "
+                    f'{len(fam["member_cases"])} cases</dt>'
+                    f'<dd><div class="famchips">'
+                    f'{"".join(chips)}</div></dd>')
+    elif fam_id:
+        fam_html = (f"<dt>Family</dt><dd>{esc(fam_id)} — the only "
+                    f"case in its family so far</dd>")
+
+    chart = svg_chart(case)
+    if not chart:
+        chart = ('<p class="chartcap">No chart for this case — '
+                 'fewer than two stored volume points exist in '
+                 'the archive.</p>')
+    return (
+        f'<div class="detail-panel" id="detail-{case["id"]}" '
+        f'hidden>\n'
+        f'<button class="detail-close" '
+        f'onclick="closeDetail()">✕ close</button>\n'
+        f'<div class="rip" style="color:#7d8b6d;letter-spacing:.35em;'
+        f'font-size:.75rem">'
+        f'{"RISEN" if case["kind"] == "resurrection" else "R.I.P."}'
+        f' · CASE {case["id"]}</div>\n'
+        f'<h3>{esc(case["name"])}{famtag} {kind_badge}</h3>\n'
+        f"<dl>\n"
+        f'{addr_row("Token mint (CA)", case.get("mint"))}\n'
+        f'{addr_row("Pool address", case["pool_address"])}\n'
+        f"{dl}\n</dl>\n"
+        f"{chart}\n"
+        f"<dl>\n"
+        f'{wallet_row("Token creator", creators.get("token_creator"))}\n'
+        f'{wallet_row("Pool creator", creators.get("pool_creator"))}\n'
+        f"{fam_html}\n</dl>\n"
+        f"</div>")
 
 
 
@@ -1097,6 +1429,7 @@ def render(g):
                  'archive. Watchlist devs are not blacklisted: '
                  'their tokens are only fading, three or more of '
                  'them.</p>')
+
         ew_tiles = [
             tile(f'{early["resolved"]:,}', "Fading pools resolved",
                  "creator wallets read on-chain for fading pools"),
@@ -1246,6 +1579,9 @@ def render(g):
         f"<code>python3 dashboard.py once</code>.</p>")
     L.append(f"<p>{esc(ATTRIBUTION)}</p>")
     L.append("</footer>")
+    # ---- Case detail overlay (step 17) -------------------------
+    panels = "\n".join(detail_panel(c, g) for c in g["cases"])
+    L.append(f'<div id="detail-overlay" hidden>\n{panels}\n</div>')
     L.append("</div>")
     pools_json = json.dumps(
         g["search_pools"], separators=(",", ":"),
@@ -1258,7 +1594,7 @@ def render(g):
               .replace("__CASES_JSON__", cases_json)
               .replace("__CANDS__", str(g["candidates_total"]))
               .replace("__LOOKUP_ENDPOINT__",
-                       json.dumps(LOOKUP_ENDPOINT)))
+                       json.dumps(LOOKUP_ENDPOINT))) + DETAIL_JS
     L.append(f"<script>{script}</script>")
     L.append("</body>")
     L.append("</html>")
