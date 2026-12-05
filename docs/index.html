@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Detective Token — the Solana pool graveyard</title>
+<style>
+* { box-sizing: border-box; }
+body { margin:0; background:#0a0e0b; color:#d9dcc9; font-family:-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif; line-height:1.5; }
+.moon { position:fixed; top:34px; right:5vw; width:74px; height:74px; border-radius:50%; background:radial-gradient(circle at 38% 38%, #f2f0d8, #cfd2ae 55%, #9aa07c); opacity:.28; pointer-events:none; }
+.wrap { max-width:1060px; margin:0 auto; padding:34px 20px 10px; }
+header h1 { margin:0; font-size:2.3rem; letter-spacing:.04em; color:#eef0dd; }
+header h1 .shift { color:#8fbf6f; }
+.tagline { color:#9aa78d; margin:.35rem 0 0; max-width:62ch; }
+.pipeline { color:#6f7f63; font-size:.85rem; letter-spacing:.14em; text-transform:uppercase; margin-top:.9rem; }
+section { margin-top:36px; }
+h2 { color:#cfe3b8; font-size:1.25rem; border-bottom:1px solid #263325; padding-bottom:.4rem; letter-spacing:.03em; }
+.tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; margin-top:16px; }
+.tile { background:#11170f; border:1px solid #263325; border-radius:10px; padding:14px 16px; }
+.tile-num { font-size:1.45rem; font-weight:700; color:#eef0dd; }
+.tile-label { color:#8fbf6f; font-size:.8rem; text-transform:uppercase; letter-spacing:.1em; margin-top:2px; }
+.tile-sub { color:#8a947f; font-size:.82rem; margin-top:4px; }
+.stones { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:18px; margin-top:18px; }
+.stone { background:linear-gradient(180deg,#171f16,#10150f); border:1px solid #2c3a2a; border-radius:120px 120px 12px 12px; padding:30px 22px 18px; text-align:center; box-shadow:inset 0 0 0 1px #0a0e0b, 0 6px 18px rgba(0,0,0,.45); }
+.stone .rip { color:#7d8b6d; letter-spacing:.35em; font-size:.78rem; }
+.stone h3 { margin:.45rem 0 .1rem; color:#eef0dd; font-size:1.15rem; }
+.stone.risen { border-color:#57763c; background:linear-gradient(180deg,#1d2a17,#121a0f); }
+.stone.risen .rip { color:#a9cc7e; }
+.famtag { background:#31402a; color:#b9d99a; border-radius:6px; padding:1px 7px; font-size:.68rem; letter-spacing:.08em; vertical-align:middle; }
+.dates { color:#9aa78d; font-size:.9rem; margin-bottom:.7rem; }
+.stone dl { margin:0; text-align:left; font-size:.88rem; }
+.stone dt { color:#7d8b6d; font-size:.72rem; text-transform:uppercase; letter-spacing:.09em; margin-top:.45rem; }
+.stone dd { margin:0; color:#d9dcc9; }
+.dim { color:#8a947f; }
+.addr { margin-top:.8rem; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:.75rem; color:#6f7f63; }
+.plot { background:#10150f; border:1px dashed #3a4d33; border-radius:12px; padding:18px 20px; margin-bottom:14px; }
+.plot h3 { margin-top:0; color:#eef0dd; }
+.plot p { color:#b9bfa9; margin:.4rem 0; }
+.watch { list-style:none; margin:14px 0 0; padding:0; }
+.watch li { display:flex; justify-content:space-between; gap:12px; padding:9px 12px; border:1px solid #263325; border-radius:8px; margin-bottom:8px; background:#10150f; flex-wrap:wrap; }
+.wvol { color:#cfe3b8; font-variant-numeric:tabular-nums; }
+.headlines { color:#b9bfa9; }
+.headlines li { margin-bottom:.5rem; }
+footer { margin-top:44px; border-top:1px solid #263325; padding:16px 0 30px; color:#7d8b6d; font-size:.83rem; }
+</style>
+</head>
+<body>
+<div class="moon"></div>
+<div class="wrap">
+<header>
+<h1>DETECTIVE <span class="shift">TOKEN</span></h1>
+<p class="tagline">An autonomous agent that patrols Solana liquidity pools, proves which ones have died, investigates their family ties, and watches the graves for resurrections.</p>
+<div class="pipeline">Patrol → Investigasi → Report → Analisis</div>
+</header>
+<section>
+<h2>The grounds, in numbers</h2>
+<div class="tiles"><div class="tile"><div class="tile-num">5,571</div><div class="tile-label">Pools archived</div><div class="tile-sub">Solana pools under patrol</div></div><div class="tile"><div class="tile-num">7,611</div><div class="tile-label">Snapshots stored</div><div class="tile-sub">patrol readings in the archive</div></div><div class="tile"><div class="tile-num">330 / 1,048</div><div class="tile-label">Candidates checked</div><div class="tile-sub">718 history candidates remaining</div></div><div class="tile"><div class="tile-num">9 deaths · 1 resurrections</div><div class="tile-label">Confirmed cases</div><div class="tile-sub">proven from CoinGecko daily OHLCV</div></div><div class="tile"><div class="tile-num">3,961 active · 1,590 fading</div><div class="tile-label">Archive states</div><div class="tile-sub">latest detector classification</div></div></div>
+</section>
+<section>
+<h2>The graves — 9 confirmed deaths</h2>
+<div class="stones"><article class="stone">
+<div class="rip">R.I.P.</div>
+<h3>Circuit / USELESS <span class="famtag">FAM-001</span></h3>
+<div class="dates">2025-08-11 — 2026-09-23</div>
+<dl>
+<dt>Venue</dt><dd>meteora-damm-v2</dd><dt>Peak daily volume</dt><dd>$6,652.09 <span class="dim">on 2026-09-09</span></dd><dt>Dead since</dt><dd>2026-09-23 · 73 days dead</dd><dt>Quiet stretch</dt><dd>69 days under $100.00/day (max $64.53/day)</dd><dt>Latest reading</dt><dd>$7.40/24h</dd>
+</dl>
+<div class="addr" title="5L2ieYyXPvKe6spdQBahN2Tz7tJD3G89gnQQfPi8PYo3">5L2ieY…PYo3</div>
+</article>
+<article class="stone">
+<div class="rip">R.I.P.</div>
+<h3>CATE / SOL <span class="famtag">FAM-003</span></h3>
+<div class="dates">2026-08-21 — 2026-10-19</div>
+<dl>
+<dt>Venue</dt><dd>raydium-clmm</dd><dt>Peak daily volume</dt><dd>$8,175.72 <span class="dim">on 2026-08-23</span></dd><dt>Dead since</dt><dd>2026-10-19 · 47 days dead</dd><dt>Quiet stretch</dt><dd>43 days under $100.00/day (max $41.10/day)</dd><dt>Latest reading</dt><dd>$3.74/24h</dd>
+</dl>
+<div class="addr" title="A6AFgNpsWji2GcKAoWCiAaMQosBd4CJuxRuKtHwqHVy1">A6AFgN…HVy1</div>
+</article>
+<article class="stone">
+<div class="rip">R.I.P.</div>
+<h3>ANSEM / SOL <span class="famtag">FAM-002</span></h3>
+<div class="dates">2026-06-27 — 2026-11-12</div>
+<dl>
+<dt>Venue</dt><dd>orca</dd><dt>Peak daily volume</dt><dd>$34,727.13 <span class="dim">on 2026-09-25</span></dd><dt>Dead since</dt><dd>2026-11-12 · 23 days dead</dd><dt>Quiet stretch</dt><dd>23 days under $100.00/day (max $51.98/day)</dd><dt>Latest reading</dt><dd>$8.48/24h</dd>
+</dl>
+<div class="addr" title="FXyy7qDb75QxxnsnKpdSD2qaQSSm8CbYT3hEzMt7UBw5">FXyy7q…UBw5</div>
+</article>
+<article class="stone">
+<div class="rip">R.I.P.</div>
+<h3>USELESS / USDC <span class="famtag">FAM-001</span></h3>
+<div class="dates">2026-09-03 — 2026-11-12</div>
+<dl>
+<dt>Venue</dt><dd>byreal</dd><dt>Peak daily volume</dt><dd>$554,985.49 <span class="dim">on 2026-09-03</span></dd><dt>Dead since</dt><dd>2026-11-12 · 23 days dead</dd><dt>Quiet stretch</dt><dd>24 days under $100.00/day (max $85.61/day)</dd><dt>Latest reading</dt><dd>$60.30/24h</dd>
+</dl>
+<div class="addr" title="BoUQqUW696wFDGG5dH5dBW5y5gt7hMh26tXxyKBWVgjq">BoUQqU…Vgjq</div>
+</article>
+<article class="stone">
+<div class="rip">R.I.P.</div>
+<h3>TROLL / Buttcoin</h3>
+<div class="dates">2026-06-06 — 2026-11-20</div>
+<dl>
+<dt>Venue</dt><dd>meteora</dd><dt>Peak daily volume</dt><dd>$41,245.17 <span class="dim">on 2026-08-27</span></dd><dt>Dead since</dt><dd>2026-11-20 · 15 days dead</dd><dt>Quiet stretch</dt><dd>15 days under $100.00/day (max $95.84/day)</dd><dt>Latest reading</dt><dd>$0.00/24h</dd>
+</dl>
+<div class="addr" title="4a4ezm87XokSjc4BCHxtxcDoCKhx4T3WYRTbGhx6Fs3j">4a4ezm…Fs3j</div>
+</article>
+<article class="stone">
+<div class="rip">R.I.P.</div>
+<h3>Bonk / JUP</h3>
+<div class="dates">2024-10-17 — 2026-11-21</div>
+<dl>
+<dt>Venue</dt><dd>meteora</dd><dt>Peak daily volume</dt><dd>$40,155.90 <span class="dim">on 2026-08-27</span></dd><dt>Dead since</dt><dd>2026-11-21 · 14 days dead</dd><dt>Quiet stretch</dt><dd>14 days under $100.00/day (max $89.04/day)</dd><dt>Latest reading</dt><dd>$70.87/24h</dd>
+</dl>
+<div class="addr" title="4UcZrPsyYVaY4Rt4ebCPwEyxn1VAhw5nXhF3e3PGCB4v">4UcZrP…CB4v</div>
+</article>
+<article class="stone">
+<div class="rip">R.I.P.</div>
+<h3>CATE / SOL <span class="famtag">FAM-003</span></h3>
+<div class="dates">2026-08-04 — 2026-11-24</div>
+<dl>
+<dt>Venue</dt><dd>meteora</dd><dt>Peak daily volume</dt><dd>$142,122.97 <span class="dim">on 2026-08-23</span></dd><dt>Dead since</dt><dd>2026-11-24 · 11 days dead</dd><dt>Quiet stretch</dt><dd>11 days under $100.00/day (max $83.09/day)</dd><dt>Latest reading</dt><dd>$4.61/24h</dd>
+</dl>
+<div class="addr" title="F6CaaoVsJZSZxCNtfaSwLuraDtjmqQew1xQ6NaTZYxBM">F6Caao…YxBM</div>
+</article>
+<article class="stone">
+<div class="rip">R.I.P.</div>
+<h3>ANSEM / SOL <span class="famtag">FAM-002</span></h3>
+<div class="dates">2026-07-02 — 2026-11-25</div>
+<dl>
+<dt>Venue</dt><dd>orca</dd><dt>Peak daily volume</dt><dd>$399,707.76 <span class="dim">on 2026-08-28</span></dd><dt>Dead since</dt><dd>2026-11-25 · 10 days dead</dd><dt>Quiet stretch</dt><dd>10 days under $100.00/day (max $30.99/day)</dd><dt>Latest reading</dt><dd>$16.43/24h</dd>
+</dl>
+<div class="addr" title="CNTPTpytHK9txrsPCvaEnc3PoN9ZVWDDcSnFSZZonMue">CNTPTp…nMue</div>
+</article>
+<article class="stone">
+<div class="rip">R.I.P.</div>
+<h3>ANSEM / USDC <span class="famtag">FAM-002</span></h3>
+<div class="dates">2026-07-04 — 2026-11-25</div>
+<dl>
+<dt>Venue</dt><dd>raydium-clmm</dd><dt>Peak daily volume</dt><dd>$69,278.39 <span class="dim">on 2026-09-13</span></dd><dt>Dead since</dt><dd>2026-11-25 · 10 days dead</dd><dt>Quiet stretch</dt><dd>10 days under $100.00/day (max $96.86/day)</dd><dt>Latest reading</dt><dd>$73.28/24h</dd>
+</dl>
+<div class="addr" title="H76FDoKbidtHPk8D6swx9mksaAGHuUxVN9PZPSKNU7b7">H76FDo…U7b7</div>
+</article></div>
+</section>
+<section>
+<h2>The risen — 1 confirmed resurrection</h2>
+<div class="stones"><article class="stone risen">
+<div class="rip">RISEN</div>
+<h3>PUSD / CATE <span class="famtag">FAM-003</span></h3>
+<div class="dates">2026-08-25 — 2026-09-01</div>
+<dl>
+<dt>Venue</dt><dd>orca</dd><dt>Peak daily volume</dt><dd>$14,003.28 <span class="dim">on 2026-08-31</span></dd><dt>Dead since</dt><dd>2026-09-01 · 7 days under $100.00/day</dd><dt>Rose again</dt><dd>2026-09-08 · $9,996.27 in a day</dd><dt>Latest reading</dt><dd>$4.71/24h</dd>
+</dl>
+<div class="addr" title="Cq717qShGwE1nN6iu5uqLuG4EsjjXx29mAd2WMkqKne">Cq717q…qKne</div>
+</article></div>
+</section>
+<section>
+<h2>Family plots</h2>
+<div class="plot">
+<h3>2 pools, one family</h3>
+<p>Cases 1 and 10 — Circuit / USELESS (meteora-damm-v2, born 2025-08-11) and USELESS / USDC (byreal, born 2026-09-03) — share one base token and were born between 2025-08-11 and 2026-09-03 (388 days apart). Genealogy link scores: 11. Their peaks fell in the $1k–$1M daily-volume bands, and they died between 2026-09-23 and 2026-11-12.</p>
+<p>In the wider archive, 1 non-case pool shares this family&#x27;s base token and 1 more shares only the symbol. Both are counted, not flagged — the birth flag fires only on a strong per-pool match.</p>
+</div>
+<div class="plot">
+<h3>3 ANSEM pools, one family</h3>
+<p>Cases 3, 4 and 6 — ANSEM / SOL (orca, born 2026-06-27), ANSEM / SOL (orca, born 2026-07-02) and ANSEM / USDC (raydium-clmm, born 2026-07-04) — share one base token and were born between 2026-06-27 and 2026-07-04 (7 days apart). Genealogy link scores: 15, 13.5 and 13. Their peaks fell in the $10k–$1M daily-volume bands, and they died between 2026-11-12 and 2026-11-25.</p>
+<p>In the wider archive, 1 non-case pool shares this family&#x27;s base token and 1 more shares only the symbol. Both are counted, not flagged — the birth flag fires only on a strong per-pool match.</p>
+</div>
+<div class="plot">
+<h3>3 pools, one family</h3>
+<p>Cases 7, 8 and 9 — CATE / SOL (meteora, born 2026-08-04), CATE / SOL (raydium-clmm, born 2026-08-21) and PUSD / CATE (orca, born 2026-08-25) — share one base token and were born between 2026-08-04 and 2026-08-25 (21 days apart). Genealogy link scores: 13, 8 and 6.5. Their peaks fell in the $1k–$1M daily-volume bands, and they died between 2026-10-19 and 2026-11-24.</p>
+<p>In the wider archive, 1 non-case pool shares this family&#x27;s base token and 7 more share only the symbol. Both are counted, not flagged — the birth flag fires only on a strong per-pool match.</p>
+</div>
+</section>
+<section>
+<h2>Resurrection watch</h2>
+<p style="color:#b9bfa9">PUSD / CATE has already risen (see The risen above). The watch below tracks the next candidates: the quiet pools closest to the $100.00/day death floor.</p>
+<ul class="watch"><li><span class="wname">LOOR / SOL</span> <span class="dim">(raydium-launchlab)</span><span class="wvol">$99.94/24h · 99.9% of the floor</span></li><li><span class="wname">OST / SOL</span> <span class="dim">(pump-fun)</span><span class="wvol">$99.53/24h · 99.5% of the floor</span></li><li><span class="wname">Kibo / SOL</span> <span class="dim">(pump-fun)</span><span class="wvol">$99.38/24h · 99.4% of the floor</span></li><li><span class="wname">100 / SOL</span> <span class="dim">(meteora-dbc)</span><span class="wvol">$99.24/24h · 99.2% of the floor</span></li><li><span class="wname">TENOR / SOL</span> <span class="dim">(pump-fun)</span><span class="wvol">$98.92/24h · 98.9% of the floor</span></li><li><span class="wname">DERPY / SOL</span> <span class="dim">(pump-fun)</span><span class="wvol">$98.89/24h · 98.9% of the floor</span></li></ul>
+</section>
+<section>
+<h2>From the latest analysis (2026-12-05)</h2>
+<ul class="headlines"><li>Latest archive classification: active 3,961, fading 1,590, dead 0 of 5,551 classified pools.</li><li>Of 9 confirmed deaths, the fullest peak band is $10,000–$100,000 (4 cases).</li><li>Known families: 3; archived pools outside the cases sharing a family base token: 3 (symbol only: 9). These are counts, not per-pool flags.</li><li>Resurrection watch: no quiet pool is back above the $100.00/day death floor yet; the closest is $99.94/24h.</li><li>History-candidate backlog: 330 of 1,048 checked (31%), 718 remaining.</li></ul>
+</section>
+<footer>
+<p><strong>Data sources:</strong> the project's local archive (SQLite), read 2026-12-05T06:41:23Z (2026-12-05 13:41 WIB). The archive is filled by the patrol (poller.py, every 30 min; latest run 2026-12-05T06:25:19Z, status ok) and the detector (detect.py; latest classification computed 2026-12-05T06:25:19Z). Per-case figures come from the evidence stored with each case, sourced from the CoinGecko onchain daily OHLCV endpoint for that pool. Watch figures are the last stored readings, not live calls. This page is generated by dashboard.py from the archive — regenerate with <code>python3 dashboard.py once</code>.</p>
+<p>Data: CoinGecko API (onchain, Solana) — https://www.coingecko.com</p>
+</footer>
+</div>
+</body>
+</html>
