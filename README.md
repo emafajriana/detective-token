@@ -35,21 +35,69 @@ The scope is deliberately narrow: this is not a general new-token scanner.
 Newborns are archived as raw material, and flagged at birth only when they
 strongly match a known serial-launcher family.
 
-## Verified results so far (5 Dec 2026)
+## Verified results (as of 5 Dec 2026)
 
-All figures below are read from the live database at dashboard generation
-time — nothing is hand-typed:
+All figures below are read from the live database — nothing is hand-typed.
+The pipeline keeps running (patrol every 30 minutes, detector every
+2 hours), so the counts keep moving after this date stamp:
 
-- **5,571** Solana pools archived, **7,611** patrol snapshots stored
-- **1,048** historical candidates queued for death checks (330 checked)
-- **10 confirmed cases: 9 deaths and the project's first resurrection**
-- **3 families** reconstructed (one is three pools of the same token across
-  two DEXes, corroborated by a shared creator wallet)
-- Creator wallets resolved for **10 / 10 cases** (token creator and pool
-  creator for every case) via Helius indexed history
-- Archive state: 3,961 active pools, 1,590 fading
+- **6,118** Solana pools archived, **8,358** patrol snapshots stored
+- **1,060** historical candidates queued for death checks (753 checked)
+- **43 confirmed cases: 31 deaths and 12 resurrections**
+- **2 families** reconstructed (26 and 7 member cases)
+- Creator wallets resolved for **33 / 43 cases** (token creator and pool
+  creator for each) via Helius indexed history
+- Developer blacklist: **25 creator wallets**, **115 tokens** those
+  wallets are confirmed to have created — **111 of them still live**
+  outside the archive and the case list
+- Archive state: 4,324 active pools, 1,734 fading
 
 ![Dashboard, full page](docs/images/dashboard-full.png)
+
+## The pre-buy check — search any token CA
+
+The dashboard doubles as a pre-buy check. Every archived pool is embedded
+in the page; paste a token contract address (CA / mint), a pool address,
+or a symbol, and the search runs locally in your browser:
+
+- If the token — or its family — is a **confirmed case**, the page answers
+  with a **red warning banner** naming the signal that fired.
+- If the CA is **not in the archive yet**, the page asks CoinGecko live
+  through a small Cloudflare Worker that keeps the API key server-side
+  (the key never reaches the browser), resolves the token's **creator
+  wallet**, and compares it against the creators of confirmed cases. A
+  match fires an **amber banner** naming the case that wallet created.
+- If the creator is clean in our records, the page says so plainly — and
+  states, in the same breath, that a clean record is **NOT a safety
+  guarantee**. The archive covers the pools it tracks, not every Solana
+  token, and risks like honeypots, locked liquidity, or mint authority
+  are out of its scope.
+
+The lookup is read-only: searched tokens are never written into the
+archive.
+
+## The developer blacklist
+
+`blacklist.py` turns the case archive into a developer blacklist:
+
+- **Build** (pure SQL, no API calls, deterministic): the blacklist is
+  rebuilt from the confirmed cases — one row per creator wallet tied to
+  at least one case, with its role (token creator / pool creator / both),
+  the case ids, the family labels, and the death count — and exported to
+  `blacklist.json` for the dashboard / search layer to consume.
+- **Expand**: for every blacklisted wallet, the module enumerates the
+  *other* tokens that wallet created (Helius parsed history; a candidate
+  is stored only after the creator resolver confirms the wallet really
+  created that mint). As of 5 Dec 2026 that is **115 confirmed tokens**,
+  **111 of them still live** outside our archive and case list — exactly
+  the tokens the amber pre-buy warning above exists to catch: new names,
+  same developers, old death records.
+
+Naming honesty is a product rule: a blacklisted wallet is a wallet tied
+to a *proven death record* in this archive — not a proven rug pull, a
+word that needs evidence we do not collect. And a wallet *absent* from
+the blacklist is not certified safe; it is simply a wallet this archive
+has no death record for.
 
 ## Architecture
 
@@ -63,6 +111,7 @@ is not committed to this repo).
 | `detect.py` | Deteksi | Classifies pools from own snapshots; checks older pools' daily OHLCV history for death / resurrection patterns |
 | `devtrack.py` | Investigasi | Resolves each case's token-creator and pool-creator wallets from Solana chain data (Helius parsed history, public RPC fallback) |
 | `genealogy.py` | Investigasi | Profiles each case, scores pairwise family signals, groups families; can flag a newborn that matches a known family |
+| `blacklist.py` | — | Rebuilds the developer blacklist from the case archive (pure SQL) and enumerates every other token those wallets created, so the pre-buy warning can fire on live tokens |
 | `brief.py` | Laporan | Renders the daily brief "Laporan Kuburan" (Bahasa Indonesia + English) from the database — template-driven, every number sourced |
 | `analysis.py` | Analisis | Archive-wide aggregates: lifespans, peak bands, death patterns, family recurrence, resurrection watch |
 | `dashboard.py` | — | Renders the public dashboard (the live demo above) from the database, read-only |
@@ -92,6 +141,7 @@ Requirements: Python 3.10+ (standard library only).
    python3 detect.py once      # classify + check history candidates
    python3 devtrack.py once    # resolve creator wallets for cases
    python3 genealogy.py once   # profile cases, group families
+   python3 blacklist.py once   # rebuild the developer blacklist + blacklist.json
    python3 analysis.py once    # archive-wide aggregates
    python3 brief.py once       # daily brief (ID + EN) into briefs/
    python3 dashboard.py once   # render dashboard.html

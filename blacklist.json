@@ -1,0 +1,1292 @@
+{
+ "blacklist": [
+  {
+   "case_count": 1,
+   "case_ids": [
+    6
+   ],
+   "death_count": 1,
+   "family_labels": [
+    "FAM-001"
+   ],
+   "first_death_at": "2026-11-25T00:00:00Z",
+   "last_death_at": "2026-12-04T00:00:00Z",
+   "roles": [
+    "pool_creator"
+   ],
+   "wallet": "4f3RNx4GfNLcNjrPAyGuPTAdnk37rh6fdo7VoGXv9wfC"
+  },
+  {
+   "case_count": 1,
+   "case_ids": [
+    7
+   ],
+   "death_count": 1,
+   "family_labels": [
+    "FAM-001"
+   ],
+   "first_death_at": "2026-11-24T00:00:00Z",
+   "last_death_at": "2026-12-04T00:00:00Z",
+   "roles": [
+    "token_creator"
+   ],
+   "wallet": "4sWPwW2BwGgGX7L4eGe5XCsAe4fLVU8yCjusH1icH6MW"
+  },
+  {
+   "case_count": 1,
+   "case_ids": [
+    12
+   ],
+   "death_count": 0,
+   "family_labels": [
+    "FAM-001"
+   ],
+   "first_death_at": "2026-11-26T00:00:00Z",
+   "last_death_at": "2026-11-30T00:00:00Z",
+   "roles": [
+    "pool_creator"
+   ],
+   "wallet": "55dJaiGPo2TryigpWE81EqJiE6rWTR7HApnJHB2dAatF"
+  },
+  {
+   "case_count": 1,
+   "case_ids": [
+    9
+   ],
+   "death_count": 0,
+   "family_labels": [
+    "FAM-001"
+   ],
+   "first_death_at": "2026-09-01T00:00:00Z",
+   "last_death_at": "2026-09-07T00:00:00Z",
+   "roles": [
+    "pool_creator"
+   ],
+   "wallet": "5rVPJ8EgTyGNQHxRL8TYSHB3SfinSTDpNmZjwMVUYuY7"
+  },
+  {
+   "case_count": 1,
+   "case_ids": [
+    5
+   ],
+   "death_count": 1,
+   "family_labels": [
+    "FAM-001"
+   ],
+   "first_death_at": "2026-11-21T00:00:00Z",
+   "last_death_at": "2026-12-04T00:00:00Z",
+   "roles": [
+    "pool_creator"
+   ],
+   "wallet": "883AnESJiUVzCnwowgaWCpXp4EGsK4JMVzUUUcjSSs62"
+  },
+  {
+   "case_count": 3,
+   "case_ids": [
+    5,
+    15,
+    29
+   ],
+   "death_count": 2,
+   "family_labels": [
+    "FAM-001"
+   ],
+   "first_death_at": "2026-10-05T00:00:00Z",
+   "last_death_at": "2026-12-05T00:00:00Z",
+   "roles": [
+    "token_creator"
+   ],
+   "wallet": "9AhKqLR67hwapvG8SA2JFXaCshXc9nALJjpKaHZrsbkw"
+  },
+  {
+   "case_count": 1,
+   "case_ids": [
+    2
+   ],
+   "death_count": 1,
+   "family_labels": [
+    "FAM-001"
+   ],
+   "first_death_at": "2026-11-20T00:00:00Z",
+   "last_death_at": "2026-12-04T00:00:00Z",
+   "roles": [
+    "pool_creator"
+   ],
+   "wallet": "9n84xNWpZ8PDFwu7TwoRmzQwTUmVJh79Y4Y8HJ6NwUtJ"
+  },
+  {
+   "case_count": 6,
+   "case_ids": [
+    31,
+    32,
+    33,
+    34,
+    35,
+    36
+   ],
+   "death_count": 5,
+   "family_labels": [
+    "FAM-001"
+   ],
+   "first_death_at": "2026-09-30T00:00:00Z",
+   "last_death_at": "2026-12-04T00:00:00Z",
+   "roles": [
+    "token_creator"
+   ],
+   "wallet": "9pkJqJLtefuna3GLtKZyF5DBWwEGUdxZUSGCmf5jZhA9"
+  },
+  {
+   "case_count": 2,
+   "case_ids": [
+    2,
+    26
+   ],
+   "death_count": 2,
+   "family_labels": [
+    "FAM-001"
+   ],
+   "first_death_at": "2026-10-16T00:00:00Z",
+   "last_death_at": "2026-12-04T00:00:00Z",
+   "roles": [
+    "token_creator"
+   ],
+   "wallet": "AB5EUPJjBSAoGqWCAQ3EHPSTbBarsAMEf6TJi7tibo2D"
+  },
+  {
+   "case_count": 1,
+   "case_ids": [
+    3
+   ],
+   "death_count": 1,
+   "family_labels": [
+    "FAM-001"
+   ],
+   "first_death_at": "2026-11-12T00:00:00Z",
+   "last_death_at": "2026-12-04T00:00:00Z",
+   "roles": [
+    "pool_creator"
+   ],
+   "wallet": "Am1t6rL2nvM3TDHzvf7ER1hLaLTEUBS6SVSNjpCMAEA4"
+  },
+  {
+   "case_count": 4,
+   "case_ids": [
+    1,
+    10,
+    28,
+    30
+   ],
+   "death_count": 3,
+   "family_labels": [
+    "FAM-001"
+   ],
+   "first_death_at": "2026-09-23T00:00:00Z",
+   "last_death_at": "2026-12-05T00:00:00Z",
+   "roles": [
+    "token_creator"
+   ],
+   "wallet": "ArfVe1K5gt5zsxzRCWSQeWc1rJSJjZzuuYxmvRh71mMQ"
+  },
+  {
+   "case_count": 1,
+   "case_ids": [
+    10
+   ],
+   "death_count": 1,
+   "family_labels": [
+    "FAM-001"
+   ],
+   "first_death_at": "2026-11-12T00:00:00Z",
+   "last_death_at": "2026-12-05T00:00:00Z",
+   "roles": [
+    "pool_creator"
+   ],
+   "wallet": "Bd6fcWSD4VEag7C2ap5sbSr5kCHzqfzdqnP2H9QbboA2"
+  },
+  {
+   "case_count": 4,
+   "case_ids": [
+    8,
+    9,
+    14,
+    27
+   ],
+   "death_count": 2,
+   "family_labels": [
+    "FAM-001"
+   ],
+   "first_death_at": "2026-09-01T00:00:00Z",
+   "last_death_at": "2026-12-05T00:00:00Z",
+   "roles": [
+    "token_creator"
+   ],
+   "wallet": "D9gQ6RhKEpnobPBUdWY5bPQt2p3zGk3iVz6ChpUi2ArA"
+  },
+  {
+   "case_count": 1,
+   "case_ids": [
+    25
+   ],
+   "death_count": 1,
+   "family_labels": [
+    "FAM-002"
+   ],
+   "first_death_at": "2026-09-27T00:00:00Z",
+   "last_death_at": "2026-11-25T00:00:00Z",
+   "roles": [
+    "pool_creator"
+   ],
+   "wallet": "DpbnaHS5HPVdJmoA7qFm8iwkPYa5aP4uVZhrn6yKqSQ3"
+  },
+  {
+   "case_count": 1,
+   "case_ids": [
+    22
+   ],
+   "death_count": 1,
+   "family_labels": [
+    "FAM-002"
+   ],
+   "first_death_at": "2026-10-14T00:00:00Z",
+   "last_death_at": "2026-12-04T00:00:00Z",
+   "roles": [
+    "pool_creator"
+   ],
+   "wallet": "DuGezKLZp8UL2aQMHthoUibEC7WSbpNiKFJLTtK1QHjx"
+  },
+  {
+   "case_count": 1,
+   "case_ids": [
+    7
+   ],
+   "death_count": 1,
+   "family_labels": [
+    "FAM-001"
+   ],
+   "first_death_at": "2026-11-24T00:00:00Z",
+   "last_death_at": "2026-12-04T00:00:00Z",
+   "roles": [
+    "pool_creator"
+   ],
+   "wallet": "EgagThRcX6JmK1fjJqwmBKd5cTcHFAF29XPXU54pQFD3"
+  },
+  {
+   "case_count": 1,
+   "case_ids": [
+    21
+   ],
+   "death_count": 1,
+   "family_labels": [
+    "FAM-002"
+   ],
+   "first_death_at": "2026-09-26T00:00:00Z",
+   "last_death_at": "2026-10-13T00:00:00Z",
+   "roles": [
+    "pool_creator"
+   ],
+   "wallet": "EhxAcSPqJYxUk452shRHfqL2e6pNNK6LQzUwpzNg6ube"
+  },
+  {
+   "case_count": 1,
+   "case_ids": [
+    8
+   ],
+   "death_count": 1,
+   "family_labels": [
+    "FAM-001"
+   ],
+   "first_death_at": "2026-10-19T00:00:00Z",
+   "last_death_at": "2026-12-05T00:00:00Z",
+   "roles": [
+    "pool_creator"
+   ],
+   "wallet": "EurZm7NKNV4fTUD2YeMhbA17kBrvHRS9oCLx3yqU37B4"
+  },
+  {
+   "case_count": 1,
+   "case_ids": [
+    4
+   ],
+   "death_count": 1,
+   "family_labels": [
+    "FAM-001"
+   ],
+   "first_death_at": "2026-11-25T00:00:00Z",
+   "last_death_at": "2026-12-04T00:00:00Z",
+   "roles": [
+    "pool_creator"
+   ],
+   "wallet": "FiRRFj5nhi5pBJWs7zwoyYDcptEhtfBmDqzthfDTV48J"
+  },
+  {
+   "case_count": 1,
+   "case_ids": [
+    1
+   ],
+   "death_count": 1,
+   "family_labels": [
+    "FAM-001"
+   ],
+   "first_death_at": "2026-09-23T00:00:00Z",
+   "last_death_at": "2026-12-04T00:00:00Z",
+   "roles": [
+    "pool_creator"
+   ],
+   "wallet": "G4bhYs3cAqbk4eWLrki5EaQsqh67RGx34c7c9HWVjHLY"
+  },
+  {
+   "case_count": 7,
+   "case_ids": [
+    13,
+    16,
+    21,
+    22,
+    23,
+    24,
+    25
+   ],
+   "death_count": 7,
+   "family_labels": [
+    "FAM-002"
+   ],
+   "first_death_at": "2026-09-26T00:00:00Z",
+   "last_death_at": "2026-12-05T00:00:00Z",
+   "roles": [
+    "pool_creator",
+    "token_creator"
+   ],
+   "wallet": "GZjYfGyUNQfDChcQ66Gc3ZMcQqPEisyRYe1nPyQhP9bp"
+  },
+  {
+   "case_count": 15,
+   "case_ids": [
+    11,
+    14,
+    15,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37
+   ],
+   "death_count": 10,
+   "family_labels": [
+    "FAM-001"
+   ],
+   "first_death_at": "2026-09-30T00:00:00Z",
+   "last_death_at": "2026-12-05T00:00:00Z",
+   "roles": [
+    "pool_creator"
+   ],
+   "wallet": "RAYpQbFNq9i3mu6cKpTKKRwwHFDeK5AuZz8xvxUrCgw"
+  },
+  {
+   "case_count": 2,
+   "case_ids": [
+    11,
+    12
+   ],
+   "death_count": 0,
+   "family_labels": [
+    "FAM-001"
+   ],
+   "first_death_at": "2026-11-25T00:00:00Z",
+   "last_death_at": "2026-11-30T00:00:00Z",
+   "roles": [
+    "token_creator"
+   ],
+   "wallet": "S7vYFFWH6BjJyEsdrPQpqpYTqLTrPRK6KW3VwsJuRaS"
+  },
+  {
+   "case_count": 1,
+   "case_ids": [
+    13
+   ],
+   "death_count": 1,
+   "family_labels": [
+    "FAM-002"
+   ],
+   "first_death_at": "2026-10-12T00:00:00Z",
+   "last_death_at": "2026-11-19T00:00:00Z",
+   "roles": [
+    "pool_creator"
+   ],
+   "wallet": "WWWgNgxgmqyXf7NZWhPjmb2zUofF3nsUigQPiSEtPnE"
+  },
+  {
+   "case_count": 4,
+   "case_ids": [
+    3,
+    4,
+    6,
+    37
+   ],
+   "death_count": 4,
+   "family_labels": [
+    "FAM-001"
+   ],
+   "first_death_at": "2026-10-06T00:00:00Z",
+   "last_death_at": "2026-12-04T00:00:00Z",
+   "roles": [
+    "token_creator"
+   ],
+   "wallet": "yHCxHBEaJW5tbndqC8JciSThr7U1cqLpdcsvHcx6PRe"
+  }
+ ],
+ "creator_tokens": {
+  "4f3RNx4GfNLcNjrPAyGuPTAdnk37rh6fdo7VoGXv9wfC": [],
+  "4sWPwW2BwGgGX7L4eGe5XCsAe4fLVU8yCjusH1icH6MW": [],
+  "55dJaiGPo2TryigpWE81EqJiE6rWTR7HApnJHB2dAatF": [],
+  "5rVPJ8EgTyGNQHxRL8TYSHB3SfinSTDpNmZjwMVUYuY7": [
+   {
+    "created_at": "2026-08-25T08:56:50Z",
+    "creation_tx": "1VuhVdFhgeaeYP7EU7o5PoKvPpH2vc3iT6LXx1yfibtU3q1d73xKwrW1y9zP9rMf6P9XrdR3Ay17jmvug4HrfQm",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "288rk6VPQdr81PbnNiezTScAnDCM6ZQrdCLAJ5mNjLGe"
+   }
+  ],
+  "883AnESJiUVzCnwowgaWCpXp4EGsK4JMVzUUUcjSSs62": [],
+  "9AhKqLR67hwapvG8SA2JFXaCshXc9nALJjpKaHZrsbkw": [
+   {
+    "created_at": "2022-12-08T20:33:32Z",
+    "creation_tx": "2K5X6HT9QZ8dcApbWL6mzYw6WBDvL5vWndTpGrFkQuMfuStGTP5LxPNQnnn5v5KR2T6UD1zEXnfCdajzUfuCPZgS",
+    "in_archive": true,
+    "is_case": true,
+    "token_mint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263"
+   }
+  ],
+  "9n84xNWpZ8PDFwu7TwoRmzQwTUmVJh79Y4Y8HJ6NwUtJ": [],
+  "9pkJqJLtefuna3GLtKZyF5DBWwEGUdxZUSGCmf5jZhA9": [
+   {
+    "created_at": "2026-12-04T00:33:17Z",
+    "creation_tx": "4QBvL3BDpY1uoyJjAgmzo3s53WczwoYsnrQcSP6ficoq4w2TEGbWjxpQeRJ4bB7RRcvjjNcNtAjwvtgXyafA2Su3",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "3SW8xRuQdTSLiMpr3ms7Xm9A33RPLmc1u8CLQnhJDFHE"
+   },
+   {
+    "created_at": "2026-12-04T01:13:08Z",
+    "creation_tx": "cTd1Qqn1S2PjKxzhvSbALmgtjkEtFtNMWc5VspiWcmAJmm8oV17EUVdvsy8kGxV4antS1AUBW7rP8qj1scZjyFK",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "4DSkdomZ5kTJthh27zvCWC1WeLvE9DnmNmAHmn6eeC5n"
+   },
+   {
+    "created_at": "2026-12-04T00:27:23Z",
+    "creation_tx": "2A1mnG7XjV8P8XH8t8cuVnK5gNWVVsMeBLr6KCCRHSgGVTwwwURnqT5hwwQc1g6Zrezb19GvhcQBCU1tBMvoDwVr",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "5XMU6HXHFvAnCbRvamGrsBU33Zt7ssoE364nMFzwx1yD"
+   },
+   {
+    "created_at": "2026-12-04T01:22:36Z",
+    "creation_tx": "qwLQVVM4mjTydK8yytZbjxySBzs3Tg7cRKa2GoePSp3t2AE6oMkpGWvYVuEuQb5GFmki83wWniuyfStXZvFGvAu",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "7A5SLjJi8aN3EUz18ZrGETUG2Yts59b88Nmay57Lbhtp"
+   },
+   {
+    "created_at": "2026-12-03T23:25:19Z",
+    "creation_tx": "4kdMZNKb5289ikEJGoRc9NFwhpw6QdLU1sBy6FPfMfdqHFhpcvPLaWQFQS3EGGVCYPkVqLjMkB1Y7NjmmM12UpU6",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "8ixk9R1HvQmEjSoH4bLRaYTbNtT6QfvuK4zYhRcwoatM"
+   },
+   {
+    "created_at": "2026-12-04T14:37:52Z",
+    "creation_tx": "36NEnTw68eiQ76hMHF2eDH13vQ329Rww65BEDnkA9Y4XeXHfwJLU58qtHhD3Vcp9BGQCUoKwVazaW8Hp83CBDQns",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "9jibyu5TEkLfJAFvJ8eQiFtpqRp6kvyMTwtSR2cNQyzk"
+   },
+   {
+    "created_at": "2026-12-04T00:08:12Z",
+    "creation_tx": "66AcqXsRddG5jYxu4AohykoCVSSBi1pV833GMAMnRKomu6eJahgizpi5o1s7FXDD25qYCKjnGsP1LHnqt9vzaChH",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "B8KAF62RVJ1zPabh8keHJRohMEboZq4vMf4vxUXf5hF5"
+   },
+   {
+    "created_at": "2026-12-04T01:23:55Z",
+    "creation_tx": "3VMDd6yLuqREkwAQcNSuTAoNmmie128CjitP9G8GS2GJNRFEDN2uJsCeXgCG47yfxXaakGFtNSXHVf36J2yVgQrV",
+    "in_archive": true,
+    "is_case": false,
+    "token_mint": "BQhLEsbz7MPaxeyrXm1WVUooS7rpqsNpr6bEK1E6U84X"
+   },
+   {
+    "created_at": "2026-12-04T01:14:21Z",
+    "creation_tx": "2Dr7zMwWjWpQLgSWVzJoXYSgt1f5pyLHGQvL3LdX8RnxRPfn1dgX1czfwTSBsZqs8cFwkVMdmFRALFw8QukFvUSE",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "E5PLNDjrN8A5i3ETu6gY9KbVvJ7vBe6ajUJyqwaj3vC"
+   },
+   {
+    "created_at": "2026-12-03T22:30:59Z",
+    "creation_tx": "MnL9eeAAKShgMbabZTaCueHAjgRKq5EZrrgWBK1bYcbjYN4rSWWjRt6g5K9snshL8J3XQecmMhSts37VeAByi5R",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "ER3crUokJTigKC37jafzi6MqbibcGJ8KXj8pX3ejf3jJ"
+   },
+   {
+    "created_at": "2026-12-03T22:21:29Z",
+    "creation_tx": "5JB8dQST4YyTpP72reg6U2i7BPXP6DJwwH1MMtwFGrozaykJCcMzJA23yazDPfkkfTczNa23s8qkKWrTMN39hXVv",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "EvkrxGA7yfuETPG4cfv1fvcwgtSRr8wEYkoA3CEqhLMG"
+   },
+   {
+    "created_at": "2026-12-04T14:47:45Z",
+    "creation_tx": "5sn2CDZEL14YjbsGngA4YWrXGtp999esD36QRLgQmgK5YXR1fLg4f3z2J2vDJ8SNM1fJxtfVF8tpkxLBxBzmqfyV",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "EvoEsRT9iHeU1ccGDhLhrD6kNUyeB6xKegdBS8UCXEkH"
+   },
+   {
+    "created_at": "2026-12-03T23:13:42Z",
+    "creation_tx": "3fPw4LAtCqSzLtKKj6XLFjvDbKxjM8NirZo5Wsn7bTFhAPrnywzFfWtbr4eJcd8MC5YkWKPUbyVmUiEphv4QpMne",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "Ey2sTdPBBhUyC3TdZTXsfEB729ReyNPDyVziydZnakz"
+   },
+   {
+    "created_at": "2026-12-04T14:12:44Z",
+    "creation_tx": "5UAJFbtxkdt5VZ5Gxi8GqDF1tTEic2LbXmpuPH5VYvfVPteXT6WKvaHUVqj9tuQPUmqz9y2BSxAGx4nSuXYg3Rqd",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "F61xqD2w6ag3hP7bHUNnCDZV4zw7HxCDgoqivXaYXLSB"
+   },
+   {
+    "created_at": "2026-12-03T23:22:21Z",
+    "creation_tx": "5YrpDsqc9nVMpg9BKBzpgJtGMhC3xu8hcmsU1DaVEEDZC1xRQtif5ygGDsTvu8vzxGPsbZ1cUEj3P9uGJz7ZdeMd",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "PaFe8n2PFnnQzY3QU4a2FmhwD8Ho8aVVRkBPbNApqwg"
+   },
+   {
+    "created_at": "2026-12-03T23:29:20Z",
+    "creation_tx": "4DzpWq8NCM84kQEkXryFod5j6PvBiZAY6Cgv8by712NhDZ2uRVbMPDNkRDEzc7gSaUiYipNjyacBSRrTxHAC21Ec",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "i8LZBq6QQHaNdeXCKLn92JvAeRDxFpBwBefzsAAvfxm"
+   }
+  ],
+  "AB5EUPJjBSAoGqWCAQ3EHPSTbBarsAMEf6TJi7tibo2D": [
+   {
+    "created_at": "2024-03-10T19:53:22Z",
+    "creation_tx": "2iVL4ofvPdTYWHQyrZNjHzDzmiGiKPtgYD3BKVvpnbzF6BLtZFVGCjnMNivrE26hL3j4tkbv128Q426S2XW66HM7",
+    "in_archive": true,
+    "is_case": true,
+    "token_mint": "5UUH9RTDiSpq6HKS6bp4NdU9PNJpXRXuiw6ShBTBhgH2"
+   },
+   {
+    "created_at": "2024-03-10T21:31:37Z",
+    "creation_tx": "4NYRSpmRuKmv46SydYdnFeBMi2ouW81EevRdwS1towKtFgVmp3fPz3TzuyKMrcRomN7B3xF9MFfvEyJjFmYYEFSA",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "9hdynudAhhWzuNFAnpz7NjvdKMfh9z8mcZKNYHuAUgJQ"
+   },
+   {
+    "created_at": "2024-03-11T06:26:22Z",
+    "creation_tx": "5JoKDWu6XVqV6SqTB5iQSbD2RDgHr6LdbEWh9p6KMpDRqjCYbL4gp4aLWd49eQwMF8CCHAVTJ1fHoH9RNDGiTY6E",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "DNSJN9CvQnBhNxqaGc9cTvJnoo3fZVky6uqKBMMUZTqA"
+   }
+  ],
+  "Am1t6rL2nvM3TDHzvf7ER1hLaLTEUBS6SVSNjpCMAEA4": [
+   {
+    "created_at": "2026-02-07T10:00:18Z",
+    "creation_tx": "2ygSj6BR6mByffz5nWf4kEPUQveh5p7fxzFyFFo9F9kbYrax5u3dzdS1PHeTDp27Z81JiMSZBciLhUZa7LQaVXUc",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "2H3ZT6G2QWvfrVRhwcieosDx1HWZ1YF6MQKCLFjLjUDM"
+   },
+   {
+    "created_at": "2026-02-11T23:22:48Z",
+    "creation_tx": "181LwAefn3mCpj75VLhY9EwCcByWsixJrSSPu11dDxNCb2pjxfBGxt2T25ZiDVPAu369Z7MDbLCesGZnPCHMeSe",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "5DQSE5GX8q2uKmu5st62Q5SywrS5ycsEhZNSdoYVJeqP"
+   },
+   {
+    "created_at": "2026-02-11T23:22:48Z",
+    "creation_tx": "181LwAefn3mCpj75VLhY9EwCcByWsixJrSSPu11dDxNCb2pjxfBGxt2T25ZiDVPAu369Z7MDbLCesGZnPCHMeSe",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "78i1959on5t3iujEiQcgwdpU3oqDUkvJo5qFbzaEpump"
+   },
+   {
+    "created_at": "2026-02-13T08:09:22Z",
+    "creation_tx": "3ctSWGqgoPB1hccTZq54BStoVmfJrQEocutqgXPLrUcYT6KhTVuGfFophoHBqdB23FxzkrFjfNa83KZ6fo89FuPs",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "7mGgWRaTcLhV4JDqmdqLHZtfrMNJMYaZ5Q5HJGVYpump"
+   },
+   {
+    "created_at": "2026-02-07T10:00:18Z",
+    "creation_tx": "2ygSj6BR6mByffz5nWf4kEPUQveh5p7fxzFyFFo9F9kbYrax5u3dzdS1PHeTDp27Z81JiMSZBciLhUZa7LQaVXUc",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "H5rCA7XoqTyc1t6Z7vd7KfxsFm6qvaNP8PyFoG6mpump"
+   },
+   {
+    "created_at": "2026-02-13T08:09:22Z",
+    "creation_tx": "3ctSWGqgoPB1hccTZq54BStoVmfJrQEocutqgXPLrUcYT6KhTVuGfFophoHBqdB23FxzkrFjfNa83KZ6fo89FuPs",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "HcE4hwkDWW5kfdhcwYtRJ8yA3mSMnGcbJxQzZTPsBvp6"
+   }
+  ],
+  "ArfVe1K5gt5zsxzRCWSQeWc1rJSJjZzuuYxmvRh71mMQ": [
+   {
+    "created_at": "2025-07-16T01:10:26Z",
+    "creation_tx": "5FckuaP5pykKM91woLcQrZUR9kZqCTbkWNgwXC6d1MgeGJwpUniHEs3FoobiQe9SL7aRrcXAkueHDPTE65BTYKQP",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "75qsqV4B61weTfoSaXUdF4fBeFqLosLeYaQRcZG6jups"
+   },
+   {
+    "created_at": "2026-08-18T14:41:18Z",
+    "creation_tx": "3bwwehSbWGg74E6ZvtrudBgWNpgWP7hHDMkG1fqA1sgLwJmNDASSMbgPkmzGjWLcmJpsu8pEbyaQJ3KNHsJ9XYZY",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "9kKy3Q8rHTcLTqUZX33M2rN4Wh5LxjK1wiaA6GCipump"
+   },
+   {
+    "created_at": "2026-08-04T14:59:41Z",
+    "creation_tx": "4zGqk728TmukFv9Yb7DkcFXXK6oX7BBbxGtD4ehM6DqWDDd9LioVxBbHeRuzib9CsxF6eNVUL3QvEgopvBn1CEBK",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "ASAp4mHvVoDYjKkrrVmDLQ5R3dkvFaQf4ftnvxotpump"
+   },
+   {
+    "created_at": "2026-03-17T15:28:49Z",
+    "creation_tx": "5m67G5oGtamFCyxmx3JiCCYu6v5ZrrchXidmymCKsKb3VCvfNbonuLvXw4QqUTy39WcK2Kozievm74VLm9apYKqz",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "EdMVjKhv8UgLNiSV8YP8VioRSkHjEo2HYpNWFdH5pump"
+   },
+   {
+    "created_at": "2026-11-29T22:57:20Z",
+    "creation_tx": "2YaW9xaDPa7r4ZtNfrvkKnCfzYhF3NsTyqVLJDdEtxL8pVCy3Zkw7gBRceBrszptoTRBphRxphgApPRr8S8UT2Jr",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "H9f1kRrb8ofewBKmiS2gyKED8MxUyGgmegMFNDQYgmfm"
+   },
+   {
+    "created_at": "2025-07-16T01:08:50Z",
+    "creation_tx": "PjA5ekJuBcc6ho2SfWaNegQfoTn9UUUa6f8Fgsteajcc2FS2SMU4eFU9NVY8SvRWm24wtGxrModDRqEAn6fPAEd",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "rZ9BL1f5kjKLJZcndxd4iwjbDUjLGFc9YwaPNXajups"
+   }
+  ],
+  "Bd6fcWSD4VEag7C2ap5sbSr5kCHzqfzdqnP2H9QbboA2": [],
+  "D9gQ6RhKEpnobPBUdWY5bPQt2p3zGk3iVz6ChpUi2ArA": [
+   {
+    "created_at": "2026-11-29T04:18:05Z",
+    "creation_tx": "SJh8yXigDZJ7FsLYTxWyhpvfQQZJyVBfdjN9d2APVDqjsViMsusXNEwcmdjb474uNUWgLBtYCspvxdkgonDSnXS",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "2N8rVfL2uw2Ttoy8e5xFQzNiGz9a9g8Hea3cWa5WZght"
+   },
+   {
+    "created_at": "2026-11-29T06:32:12Z",
+    "creation_tx": "5sQLZiuGyYKBX1ZtXnHdwsAwyKY63LshFR5hvR8WNBQUMHnniUkHM5dZoxyYJA6ZU3NzK9GUP2ryxJ3PwzQMEjYy",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "3MZ87FxDnDWqZuuCdtFS3eTvMBKR7yR5v7uvF77EJs6N"
+   },
+   {
+    "created_at": "2026-11-29T10:35:29Z",
+    "creation_tx": "4Gznaj7BvEs9atppyn298avWQUsNJnF43xGA74qxvonxqgx2pH38grvCNXsqpcBPMABmSka3BeXFeSYWznsNHDC9",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "6APBQWhxZEnZE3X8YrPmAzvokTnJQkPYcYXHr7QU1qP6"
+   },
+   {
+    "created_at": "2026-11-29T07:19:56Z",
+    "creation_tx": "4KVTNLJBvxuFtHy6x7DA8HWqupW8DeihaLTFxvBHSuuoTNu54U8Kz4jahKUGWyn36MZJYK2VdvKjMna4jYX77Ypz",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "9A82uinkzC4v3G9Vbaho53VFi8R1FbchxGqtxhi73tpj"
+   },
+   {
+    "created_at": "2026-11-29T06:35:08Z",
+    "creation_tx": "4h1azqy1WVEFsCQze3Sq8opzavwYdQoJK8tPQFiF1itHhE8LhrbxJMrSCfsoXYuKGg5GpGNTRa35p6TaFUfU84Uv",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "9vNKZdVcPaNxbiXDQYJeh5T33ep2gkhczCFicmqCMeHH"
+   },
+   {
+    "created_at": "2026-11-29T07:16:56Z",
+    "creation_tx": "21Nnwd8sjft5bEdHkq5QdVQiwdA5iQVfJgRkBSCHJZFafCR48SMJFgokBPZvXyxoH9Z3zhLd21WuvQux68HS7tzr",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "AgcyaXPEaub5J4bREedQpDW2fZ5g9FKNgPackCtyjLNK"
+   },
+   {
+    "created_at": "2026-11-29T06:29:11Z",
+    "creation_tx": "45ME4KffgVo82Yau96rpeQwQ2evXdRo7Ybx5etkYZkJUjnuf8vXGHfHG3bBa7jivfd25N1bkkFJmJ4FwyEoPTB67",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "BteEQWQCSFjNpdrGfGz7zn57EwPNNd273BHnNm2CKW8J"
+   },
+   {
+    "created_at": "2026-11-29T06:28:40Z",
+    "creation_tx": "3cruxfJ3DnqdPdHSo9agjmLDEGXVALSE8HhKKi3g4bbzsza3q5unuyYLzhpWHTwShH9kD8rmVYL2PRdfD6Nz6Je",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "CQfHxubjXtXzWJbt6aBmT5qjKPVVEwMPzBXQ6BABH2XR"
+   },
+   {
+    "created_at": "2026-11-29T06:53:30Z",
+    "creation_tx": "2uPvgRwjRcKCKDWzCuouer84TbL3pQAdery2ZjA6Y6KVKc6EJDbr2uqxUkbvXVUSKhDMutdJyXgRM2t5ECxfSXbw",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "EBXAiUf1WnxTEFCcnNK2xjxh9bDhZV8dPA7EnXqoLsPN"
+   },
+   {
+    "created_at": "2026-11-29T13:57:25Z",
+    "creation_tx": "imJHkFRxaFdCZrLc1f5QZGydVdL45BWH1XR2GtRtEjdYrmNNqQqqR9HkmNt7DyoQWvueah3Bq99DzPHozhXEdX8",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "EMNgMuPpcTycaY5Q2KRYtWUABHMGZCBNYYipVnG1Hp6U"
+   },
+   {
+    "created_at": "2026-11-29T07:25:43Z",
+    "creation_tx": "5qjBRroWHe1a6QCPBgwknaXwNCtCEWxTsAbqLtHFz3EQf21oYgRSG8hAj3dYYNuyTVR9tA3nxuZ1fXFYvH2cJ9qC",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "EU8xckw4bnpFiNREhCtLtzByW8fK7BFATp9Cp8JFMfpQ"
+   },
+   {
+    "created_at": "2026-11-29T15:28:38Z",
+    "creation_tx": "37JwP7vbUzTPWiz157zpFaqvnstE1JLiDFrNhEgbVaoSuQUW1eweTBs5NXo2v1eAxesECcQxsUY9Bzof78gFdE82",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "HPyWdAAyP6d4zt1wjbpZP5ELAYLmwjAi5Ga8GWeANbiw"
+   },
+   {
+    "created_at": "2026-11-29T11:16:28Z",
+    "creation_tx": "2hVAMwRob8NoKTVA5xVX98Bsj2nPKUVjBcVwPXEEsZyxSnTZYofBCFMNS8T2e8qQFUwACmy78NCNvRVv33UXHezr",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "J2HaxHJb94GckryS6GqXeEusZifJD1ZSqvXBWFbii7LD"
+   }
+  ],
+  "DpbnaHS5HPVdJmoA7qFm8iwkPYa5aP4uVZhrn6yKqSQ3": [],
+  "DuGezKLZp8UL2aQMHthoUibEC7WSbpNiKFJLTtK1QHjx": [
+   {
+    "created_at": "2026-10-15T19:10:15Z",
+    "creation_tx": "Pb3Vmp77rTUFVY8wLnhLyk1N7BZH5vCiPXeymPXo8tVGra1dx51pdVu5kSqUAwUzUEYUDDjjj4KojFMz5cBczaB",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "2fC9uiFuZXtfffqkBh1q9Hogy6HciPh5AxPeB7H4pump"
+   },
+   {
+    "created_at": "2026-10-29T22:12:52Z",
+    "creation_tx": "5f1tAT4XHVH5wJv3Wc6AEsoEUo4G69NJwU3PpHE7xPP3PGfniC1oCGbb4ctXeBisDSj9jpTTiCFA7VbyBuWVANDE",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "3HHgZQPDUhnsLx4ANwWLp8mGxJPmdQHAruDRXoW1pump"
+   },
+   {
+    "created_at": "2026-10-21T19:55:10Z",
+    "creation_tx": "4QHMAAWwH8TP6xXkF98fgitk2UCgQChKF8uhyCGPhHppMnx96GgZQBoeBBjaPdJoAWtrnfq12yFyfkduPRR36SaU",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "5dMDV5Etr2KppTLqyEuZbWy55KeQri1idFeFLpfZpump"
+   },
+   {
+    "created_at": "2026-10-20T18:29:46Z",
+    "creation_tx": "5ofNh8dihk4UPnvDp5MiWAQenGq8guyJdJCuZn318t6dmt3XaP29B85tjaQYZA6gKFFHcAhHehkitUy6pYpQNLqZ",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "7mpFFtCxgHFXKXySuSvymmko2BkULJzVRACYzGDWpump"
+   },
+   {
+    "created_at": "2026-11-22T00:18:03Z",
+    "creation_tx": "2XweiGccg9b2N2mXPMiyibmMPhmmx4M6W7JZUrfgmfxJxSzNZKAUAhWf7svVwYmRwJTDN1T1HwcbnXUmiR3hhdBq",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "7xiXSF3ohsag6LyRgmCx7znWiv3oG6RHnyWH3ZKPpump"
+   }
+  ],
+  "EgagThRcX6JmK1fjJqwmBKd5cTcHFAF29XPXU54pQFD3": [
+   {
+    "created_at": "2024-10-22T21:16:15Z",
+    "creation_tx": "2UY3TRMxcP63Q55nsQFLqeiyj4z5eNn1AaQ9fhioNdsS9sMQFTro26NrAk97NY5aUCuPtB7CYRgm8jtJQtXedgac",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "FN4W54siWWpqweKN1vmEWzqeNbjMthiPYTqZH4Hmpump"
+   }
+  ],
+  "EhxAcSPqJYxUk452shRHfqL2e6pNNK6LQzUwpzNg6ube": [
+   {
+    "created_at": "2026-12-03T13:10:19Z",
+    "creation_tx": "2CWkVYhyNV9Yk62iFkveK96pTNjRAbbHvG6wYBfwENSmaaY1UZFk9TLKUBqXHnYVqPZ2jp5ENRTTRvYuQi8YPxWy",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "2yv11NRhp9QdapDhtujZ3M38XHqHWUxbzD1pyKwkpump"
+   },
+   {
+    "created_at": "2026-11-10T21:03:54Z",
+    "creation_tx": "4QC1wiqQ7kf9qig4JVLe9vJsfGyk7xHtgqG4BChejZa7whqW6o7ZBg4e9fR3GADUHa7Nkd5K8421fpvM4WN3SJbB",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "4EsGPh4PS1Eve8cq2xozRnDDQ61L7roHpnAXipF6cSey"
+   },
+   {
+    "created_at": "2026-11-10T21:16:45Z",
+    "creation_tx": "2Fi9JXoM4rrsi64dKRZ4TyqXFLFu48rmu7kpjoUBEFQ1EPJdtBywDiFqpGekmeaFinu4ZLPojNYXhQS6EZcrhb82",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "596u3E52fSfZNXCtSSkLAbs4PymKqK7AhkGveG3NsKpC"
+   },
+   {
+    "created_at": "2026-12-03T13:40:50Z",
+    "creation_tx": "2bYurQFByWgS2uaRuq3MZu8cWD4MCLBDvCFJy92uViwnDGbXRMa8aC6RHcSP1HkDYmws9fZ1zjfJZaD5N9HKC6c9",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "63DMperrqkXs1qyaojNn3TK93PGuPwuuF8gwttVdpump"
+   },
+   {
+    "created_at": "2026-11-10T21:14:17Z",
+    "creation_tx": "5aC2f7Z9quazFSKUXwGSpQavCyuosGQA9ri4wcfhhVdNjbmXHWePfCuWGwyXzy3vd7JA6CAvYF8BiPnBPumhMEvB",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "6cB2YPkRtC2GfaC55vGPpfwoN4qHU5NJkGxxUv9r3Jrv"
+   },
+   {
+    "created_at": "2026-11-10T21:05:59Z",
+    "creation_tx": "5mynzBubQ84Q2yvTgLsdgT6JTDP5bgyAQdfyUNEkLYQmonX7XabL2GRH5T6upESmTcQwLC7BfLgfZd8id6ogzSYe",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "8QgQtcukmtExd19sNhz9vdQ4w3da2EBFLq2W3Gvi8xjA"
+   },
+   {
+    "created_at": "2026-11-10T21:10:36Z",
+    "creation_tx": "34zh5wRPxgqo8zLv3tqhq8YvcqnhHziTEvhnhhbjjZkJ1jJjSmSPn58GjRfHVWcNBWDUHL5nDL76bhqpn8n1NcLb",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "9oR6dwfWrcr6q3U5eKpSBz1EwwwfSmTYE9jWxx6Jkx64"
+   },
+   {
+    "created_at": "2026-12-03T12:41:20Z",
+    "creation_tx": "62DQfgYs8c8W7RHUozDjsdFPMWcz1a1BTSPNuAs9TXZcbxScR2XWLFx8qG7sSHAemxk9wLy4sTyw8advzNCYubRZ",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "B1NcLcehkqoKoK61AAue2JFpTV3524Hufp1e82ebpump"
+   },
+   {
+    "created_at": "2026-11-10T21:01:43Z",
+    "creation_tx": "3T9rpcfzAsv5truRmxQ4YHjQkb7VgyPoqpdmsUWkeMCzPfgEAfqkMk1rituPHPuDfxGyXHYmJZdAT1RfW8ycFLpF",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "BDW3epkX1tjbgjRB6Rpe2nGeJnP6nq3sXxWFMDoPMaqD"
+   },
+   {
+    "created_at": "2026-12-03T12:44:29Z",
+    "creation_tx": "NnMtrDtZk4MSteoswDRQsDGZUnYbrebanhNbZdqcxc86YzFWbzxXxkhzAceyyzCBnRf8z4XRUMAe2S57KXRunpp",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "BKfFpotn8VQCbSAPQiyCXjKzMRHEuucR4UqVoTfKpump"
+   },
+   {
+    "created_at": "2026-12-03T12:40:31Z",
+    "creation_tx": "4nGvfqSNSesXPnFQz9Gr2XqrmgzMjFSb8q2ScWV1d6Y6BwRW9SjAJhN9iT1WxtpFFjbS2NyP2Mzh2gmjNGyTSxsx",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "CCXSEATaKziZpUZCWcKKnxHNkaDA9dGmdVKUaDTrpump"
+   },
+   {
+    "created_at": "2026-11-10T21:12:23Z",
+    "creation_tx": "5Cy6bEr3ztUfntZCjSnCLJTBaf7xGLWGRRuJGhwr8Q1iaxDgh5MYohcM1MnLVmn5DS7QQYUTw9NucGzMcxGdHmx8",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "CoejTHB4aU8Lr9iuje133ate9pJPDa3n7rPKRb9J19BN"
+   },
+   {
+    "created_at": "2026-11-27T18:48:18Z",
+    "creation_tx": "5JE8npAqAVGYzTDyeq4nn4f6k5PJo6xchjwLQkL5pf7iAov3yZgA5dH9DrFg5FRiaBzckiYvVMJPaQoPgoHpGBFn",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "DFFNeXxsx97obEYB78BCom8Q1bHhVtSJcTAgzcChpump"
+   },
+   {
+    "created_at": "2026-12-03T12:31:58Z",
+    "creation_tx": "479ojM1qZgzm4u9fqBToP4qEiUJu1bMHSGkLBsrX1XnNPmwimxBgGLJFcAsr5gQqY7Tr5s5g2J7ZyxM5yVpHHXXd",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "DvS63oCeQ4E5MLTuapNrxXV9EfcMecuRpbNMRXdJpump"
+   },
+   {
+    "created_at": "2026-11-27T22:32:22Z",
+    "creation_tx": "5f8Q2dnLRTQGqyZQxYHvJAncVSJmyAPH2LBVSf4v4N26WU7v6WXi5b9ogbyYVqAyRotfFJrfhSLigcJqFdA6jtQZ",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "FRH4hjeTW76VD6BfwThpjraNtDA7wAPmDZeqQygnpump"
+   },
+   {
+    "created_at": "2026-11-10T20:47:34Z",
+    "creation_tx": "2krtA1thTcrs2quwspcnU4iEGxrFpFg3sFXJSP4pwQGd7LC9B9s9AzmJeAcKwqu5wSmbHzw9g35bLCXtNAmzFoCS",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "HKS2RsePYtih4o54bXPN2nmF7toYSc5fLfr9pPbnXt7A"
+   }
+  ],
+  "EurZm7NKNV4fTUD2YeMhbA17kBrvHRS9oCLx3yqU37B4": [
+   {
+    "created_at": "2026-09-16T17:42:02Z",
+    "creation_tx": "449HZPEXbnvpFApQSbhSdm2FakH5o9eJoBXNe4XR43MsCFm6RzE2vbxijBEKYELH211q5g5aEcQQuy8TVV8MeCPM",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "2PTd3arz8sfksrazjFUMJEXLQGnd2gryCLFxRGEYpump"
+   },
+   {
+    "created_at": "2026-09-15T22:43:35Z",
+    "creation_tx": "4aZooyNWmdHCh6JnEJkzXS3opvhotpy3qNJRnHZmMZEk43eFWyou4bTauFKhXibEWbzcVeVnyY7e2Ryq7fXta4EP",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "33EoZbki23WbhDP1BRx45vjViAbTgmmnz2zwrvLipump"
+   },
+   {
+    "created_at": "2026-09-17T01:47:21Z",
+    "creation_tx": "fknexYUKSXsdNjGafxRnGSbvgc3Cp1o7x6YU7jrDvAqHVmUcFHVQ9N3uZ8oLQqjmj66Brdsne4gaSV5sGmsx9Xi",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "3Lce6JSoPrzDRfkdBD1tTJcF9N4PhKkGzs8hGw8Gpump"
+   },
+   {
+    "created_at": "2026-09-15T22:23:55Z",
+    "creation_tx": "59YPzUw6DcaQmYni5ptZqJc9mcFMEfq4G4659hY1m5vR7bUDi7n8CvLfdznd6k45fPVZHUs5m4hCqcrVz91XFzeF",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "3PWkRzZJMthKHy7yLLB7oFgFPacNYL9UWzTdMb3mpump"
+   },
+   {
+    "created_at": "2026-09-15T00:51:16Z",
+    "creation_tx": "3wsGHj8KexMtRGTS6nBtjfxS1DaJqjLLY1jNBXQBCiPcd85BCoq4yAHG4XbZ9DHHLipfx5wrzi9RzAehLoDQHc2",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "3T9duttMGbh7nGBVoveCrvig4FoJrwUfgDzBHdB4pump"
+   },
+   {
+    "created_at": "2026-09-16T02:21:05Z",
+    "creation_tx": "2GVfifovpxqw4ombyH2oFZQbm6r7sUQLUbe9JEKy1M1h2Ghh1xRimp4fyXXXQS22vXnGuE8tzBNwKwZQcJLijoNC",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "3hxV5LnA3zyvEejikB3stzVnA9fY65iF2m8nMJsGpump"
+   },
+   {
+    "created_at": "2026-09-15T22:11:06Z",
+    "creation_tx": "5BxBeau5G6DxGKe1LvWMJBf93LPytbGt4kAEAAUfd6MCoLv6BGJyuZK6D7GVKy68yBntPBpZBRqUKVXAPjU1aHQD",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "4TH4BstPwpVFCYqawzLG3jMvF147EQ6NNgvYu7bCpump"
+   },
+   {
+    "created_at": "2026-09-18T02:20:15Z",
+    "creation_tx": "4ytLZvK2GriKCNtGjGwBuhkvpJ7wF42vxasSFfDELi988P3yYgcF6AHBFGotZnNxNXxWkFRrHzxZmyyHu2nJ91Fq",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "5NphekvdV8csWo8zaH1zXcWkcEHxpeKSTQzbdVPdpump"
+   },
+   {
+    "created_at": "2026-09-15T22:20:12Z",
+    "creation_tx": "2X6C81fPPZumq2ayK9cdiabmPWNYFpAU8JCL2dWEJP83KDkkS32wVNA2FAYAysWTYHG2Ec5WjUwU2a4qGwZ6NKyu",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "5Nr8Yc6aN89SJuikaGFRPyoRLT5phr8zRbMTVsBDpump"
+   },
+   {
+    "created_at": "2026-09-15T20:47:05Z",
+    "creation_tx": "3wkRVSV55cpznE76wTBizRvoL8hNXE11JqAANLkRPLmbQcQjvQXN8aXNDaXxZULYwC9sz7VYEiJGZV9wA5uAeAVQ",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "66hbWMQVh7oinX4vg5496uDGxdwZTYH2oSgxiLmTpump"
+   },
+   {
+    "created_at": "2026-09-15T21:58:17Z",
+    "creation_tx": "5NQGhZSWewXTzTgdfYWMZLrknzVy9rG2BxTTegi1F6wSaRmob6sGSKdkeH5zfG8XxtmF9ggJzFw6WKEr9V1u8Gsy",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "6e8wVXJMkpnVskxWaDbxdwGKg1xfQ5S6cJbkgPFpump"
+   },
+   {
+    "created_at": "2026-09-15T20:34:46Z",
+    "creation_tx": "4eP1SeDkKbgP97ykNisvg693Gi88msfhhQyG2J5pf7fD2jqmbdmpi3FKYHqtfQyBw5L7ZfX2YFbgCMGgLC42r2Ea",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "6pmPyXERXBxETi7s6BYmXHPLX5Y1pbBbrrugLmmopump"
+   },
+   {
+    "created_at": "2026-09-16T01:01:49Z",
+    "creation_tx": "5fDEpHTxFRyqyDd9pDGRieGr5cKDco6x2DXCvrrDu9fKnJPh3tYtKyrcbPrDmtecYNoYBRz8xcKTyKHjTpejp21A",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "7NRqyMLURPqgJp1YmNW66AwWq7TAyK6ZoXCSskwQpump"
+   },
+   {
+    "created_at": "2026-09-17T03:15:34Z",
+    "creation_tx": "4xsc9GRr5rQwyP3p8WKQdKKnGaJnwcc1jhFJfzV7hABQr393rKco4q7KGNcdNS4m3HCsrXmdKatQyKNNjiJhqwes",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "82wspe7FooBMwhBAN8YUTKCUDMb6XysbE671kcQfpump"
+   },
+   {
+    "created_at": "2026-09-16T22:20:46Z",
+    "creation_tx": "TyiUwB4N3Mw73Kzh4A1VqvpY4urKVSqhP2JCh6QvWvsetu5d98BhHuekboUpKAKWEFXqP78ws4MhgEqtbk61M5f",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "83YvEtJRunygmschwXkXTvWAR1bgMVYNACP7KBCMpump"
+   },
+   {
+    "created_at": "2026-09-15T01:22:55Z",
+    "creation_tx": "4yXVXBMDzEgxjkK1miUGRywrAYfnYBaz7sZ3AfMadEm86ab1s4geS46u2fXxqRFWVNdpXofp37D2uBjbBVxn56xE",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "8Lur19LVQ4P9y3WkLptb5tWzNdnYMesxunURZoU8pump"
+   },
+   {
+    "created_at": "2026-09-15T22:34:31Z",
+    "creation_tx": "4zKtf4gXviKLNqPu2fF3jXU8C1C1M9kKQrwfiWjH6pcvoVSHXwSR6uFF6x9ad5UPKPDJoS1NrqRh8ZfpcbSa9X4j",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "8kHPznWrkojXceiYMExW3tvmz15cjUt1gaQsMFbzpump"
+   },
+   {
+    "created_at": "2026-09-15T00:01:31Z",
+    "creation_tx": "GKwrzvvUTgz4K8oXj5PLYR12N51RNyWiAmTTveDXN8KrtC6f9T5fBvbbeyHnk47ZLnrx5AUPnZZKndySyYQSygV",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "9A3b5ZqvmeDiv2FwZWWKH6De1jQEUgJc7uAu8p6Apump"
+   },
+   {
+    "created_at": "2026-09-16T21:53:26Z",
+    "creation_tx": "3sfNNsjyDNf955pwsEmSEnKWBfCyFisbnninFoUhTTvFR7V21njKqBttdbc2h8JNXMQHDXMJESLcwA7CYNbj92zM",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "9JippyPk3bGaVe21JFNoUTKmpAigkDUGcucw2CN2pump"
+   },
+   {
+    "created_at": "2026-09-15T23:05:16Z",
+    "creation_tx": "5vFGoMuFSa1mVhxfgVJgeCDYGbSB7rHS1QxTuJ4bEqBmbowj94kKHomwicBr9T8M5jb1Y9ysno8Whf21Sq5WQvvg",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "9Y2CYbyMQv8vW2hpTTjgMw1PTeawQwgrZvWpdTHtpump"
+   },
+   {
+    "created_at": "2026-09-17T22:57:24Z",
+    "creation_tx": "4hDjyjXipNazbJe1phwk3p7Z4DemNQNZHEeiPunLF6KFKMA5goVAv6BwHcqbo78DjfTuFuPKL34zYF6NLVY8M5Xv",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "AsWTSfL1F1bJNTQSZirdUDNaq7ZjLgZs3r5NB6Hapump"
+   },
+   {
+    "created_at": "2026-09-17T04:12:16Z",
+    "creation_tx": "5aDt9vAXXyQsfSpPw4D6gWwGkKtiqsa5Fr6sQczUU3GGNebPFA4Sh9QakJ23FGq5KxHKxgmbjuNdUP1j6tExLVBH",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "BjGLhYsfEwmtkTBs8gpbbXGwd6x2dZA3JkR4N1TUpump"
+   },
+   {
+    "created_at": "2026-09-15T01:10:58Z",
+    "creation_tx": "2LznJQvotLVuFkbGkhvjaVRY7FExVAsCK3SCnqbVePFo4mqDXUMXzXqLXAi4HiwLexzwa2WzHdZHBNeRM5xkd8V2",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "BjhivtkUvd2poHEFj7t7Nra9RkGyvXi4BG1vA5JYpump"
+   },
+   {
+    "created_at": "2026-09-15T18:22:21Z",
+    "creation_tx": "2B2nRBZfRevniNgPzs8jX7VegoUXi3bbqECYGLFwBCVjqGcbo2f42Nhvo49C8BT4N3iFcCz1BSQSeQky2akTZM9b",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "DR5dpqkBn7ieN6b45QK7LtbfUE76WiTGsWPJsjCxpump"
+   },
+   {
+    "created_at": "2026-09-16T22:07:05Z",
+    "creation_tx": "4tXyxyUUTWacQ9f6KVNtCmMsJWjLFJ2LMWMzBbScVABVfFVcQNg3jJ6zyY6jbMqjZPQGmAYYGyGPBC6oj8KwHtgZ",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "DecrF66tysZ4L2T72zRhUUgsa8UwiQkq7MvZU7WFpump"
+   },
+   {
+    "created_at": "2026-09-15T01:15:49Z",
+    "creation_tx": "ZejoZjyvX9h45UUpdNznFpruLUhCv1o9HcSzg9TBWfYhUZJmpHjAN6KrdFPekjZjRBujCLyqEDwW3nXvi66e7Px",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "E5YjpzYdAW2L1UEPhhR6Z2MXfw6nQEcNdjUw9sUUpump"
+   },
+   {
+    "created_at": "2026-09-15T18:17:26Z",
+    "creation_tx": "2494jZQrHNtjGSS76AJWBhFwd8iE12VyAcdNP9rww9Hj5Px8Tc5LJnt3PrMuF7gkD2pPC3ReWybgcqWsdYTb7ApG",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "EPX7QonNqrSc39riM6mdxvQMDbt3LounmPEaEb5kpump"
+   },
+   {
+    "created_at": "2026-09-15T20:59:19Z",
+    "creation_tx": "jhJpucGNSQ8SVdXHUePAqPm3Qp6KpfcwNCE1c1dRe7iW8R2jAyBdDnydjmk3zqJBrqbWCttY9faVuwHYsXnciUU",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "EhmCMbUWhYxZbNwL23JgmxhwJ1wURHhjKqcc6QMBpump"
+   },
+   {
+    "created_at": "2026-09-17T01:51:11Z",
+    "creation_tx": "5YzkxtxuNTqeQdNM2gYKmtCGK8Rd3fnVjAW39gddVtisomH8PHtXabXRNjini1yD2eM8r7uwc9Hr4jhocbMYi6eW",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "FXJ2WGrrZMw1Qbe3et3Ukma7BGrUz6w6gsTsodkgpump"
+   },
+   {
+    "created_at": "2026-09-15T21:07:35Z",
+    "creation_tx": "5N1NUvy4TqYiCgzee5AxQjrdAgx8Aq8uiCUyzhde5RhDAY2SzxjK13ji11fLnsmHHG4j4UH1ry9cMHNuGdFeTmYo",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "Gd11CZfPVXwMNWYAiuh5epAJu9hPVyP6qZ27CVM5pump"
+   },
+   {
+    "created_at": "2026-09-17T22:08:52Z",
+    "creation_tx": "4puM4jFdTFL4rcVYyux2mo6UZUKYLeY9UWF4iciLnqsZFTJPWxBBfE65CQY4RDQ9MV65wyoxoExoA6pf5t6ux5E",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "GmNmX9r7KLkUKAoRXVorrBR8fYqGyxodpSfenpBwpump"
+   },
+   {
+    "created_at": "2026-09-17T03:07:54Z",
+    "creation_tx": "5jQ7mZE66YRYGxrJgagxoajJrerQLUmaeS8K4kH1WM2ypuSqAzx68VoveP8nYQadQFai2pbLHmywUiEXXe3VbseE",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "HCTDoTKsjman6NywvESdW52NE6faSiPKydsNaZAUpump"
+   }
+  ],
+  "FiRRFj5nhi5pBJWs7zwoyYDcptEhtfBmDqzthfDTV48J": [
+   {
+    "created_at": "2024-03-12T16:57:33Z",
+    "creation_tx": "4t3VH8eW15J68oPdMojJBj1bUUTQzFuQqYBGiQL34UKqrz86U3r5hTvrV6KvfBWWz51LePXwE6ubocmx7Q1bV6Tr",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "CecNbXL3tquMcvhM4Sw98oc5DTJN36tyGnWuuBAr8uoW"
+   },
+   {
+    "created_at": "2024-04-05T18:46:43Z",
+    "creation_tx": "3Ph3yckC8FWkNsZhx5oz4DFZmaSn6bXCy6TGQVrXdCkRCGx2QHKT9MBMVRoGbtNXEVm9W5hR9PBm1UBxxDgDkeeL",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "DdQ7B87X2YXDBYiC6okbnQoHoCmBqpywYBHbYjxriLGj"
+   }
+  ],
+  "G4bhYs3cAqbk4eWLrki5EaQsqh67RGx34c7c9HWVjHLY": [],
+  "GZjYfGyUNQfDChcQ66Gc3ZMcQqPEisyRYe1nPyQhP9bp": [
+   {
+    "created_at": "2026-12-02T13:52:36Z",
+    "creation_tx": "1mitDnPf7R9RDLXSRkwnRJq9Th8wii5Fkb8Z3DUfBotnGwgDV647XDFtqT5bj9vEYQLgswp6dVptJN3w9uyRqxM",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "9BuKZdrdPVk8MFmyeZjybqQuYxN2TqPvAyN7JmcToE1Z"
+   },
+   {
+    "created_at": "2026-12-02T13:27:37Z",
+    "creation_tx": "2mSLt7mPEEhcnCnRW5zknkrV41CDqM9NqLP6EoGp8HVXyPPhkkqR3k3EQZkYs8gEoizvEqo1jQDCh3HUDLrM89Yf",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "E6ytenjDQv4p7iWjVggeWvQsxzYNJFLT1N86ot7r4yoD"
+   },
+   {
+    "created_at": "2026-12-02T14:45:50Z",
+    "creation_tx": "4KJw4NkSJSJSMZUAdmJQRMqUCXBaDu5u3Ywj7iq8Yx6KayV9PM7pb3n6UuADkUZggUqKh2e6kmhS7gi2UXj8Cac7",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "HP89RacXUHaQP7Q9ewg2j18CDpkB8qvtLTUAXBJkq7VH"
+   }
+  ],
+  "RAYpQbFNq9i3mu6cKpTKKRwwHFDeK5AuZz8xvxUrCgw": [],
+  "S7vYFFWH6BjJyEsdrPQpqpYTqLTrPRK6KW3VwsJuRaS": [],
+  "WWWgNgxgmqyXf7NZWhPjmb2zUofF3nsUigQPiSEtPnE": [],
+  "yHCxHBEaJW5tbndqC8JciSThr7U1cqLpdcsvHcx6PRe": [
+   {
+    "created_at": "2026-11-26T23:41:48Z",
+    "creation_tx": "tZHRnsraawKqozb89E78jaG7SKaS6JFdy7kBCe4NhPch5fkehLuBtaTPhQVjpv8gZtubtrF5JXpGr3nrKXpf9FW",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "2VeUSgG7uyFdEvvPVn8vhBWDagegU3mZ6pL51r9Bvv2r"
+   },
+   {
+    "created_at": "2026-11-08T15:17:47Z",
+    "creation_tx": "46cyZoeKEubuoZXtoHDT4sofzoCy1tnGs46FFxa9DHZeDDsnMPaT8sKcEmyticb7jjZYZwXWLwBUPBtxBgcncBHP",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "3JmVNVLfvSpcoVx5VEUXfejdYrok81GqenpZSqFbpump"
+   },
+   {
+    "created_at": "2026-11-29T19:06:59Z",
+    "creation_tx": "2cBr7anq5sWzc9hkRjtUaRFr5LGMQouqcCjBsDEWXSiaegudeJEFDw1cwkWe2LSM8m1NByMfMMcods3fWakzyAuA",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "6YRYdBDwvuiG9qawXaswHspR2TrzU6ctUkr1EWqxpump"
+   },
+   {
+    "created_at": "2026-11-16T18:50:00Z",
+    "creation_tx": "4gGqPZ1HHDrXWuNji9W5nms6L9HHfUVVGKnNaJeBeJqv9KkYxYhUUahdXuR1EdrJhxLg89VU2Qe27KUnn6kS9DSz",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "7QEmyQsLBULrN5692LkrnYFn9TLDGQr3nsaW119Rpump"
+   },
+   {
+    "created_at": "2026-11-08T17:00:46Z",
+    "creation_tx": "m3zsF91d75THnkFv41caBzNVhhSYsMLMbLgsQV1MnFykJL5jmr1ikb8aYeDL8K9TG6VQAvw9Tfb94ZhmtS8peHC",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "9cEZiCzkJTrwASR2Pxf4cSkz7cfkJMamhuiZ6DVupump"
+   },
+   {
+    "created_at": "2026-06-16T21:05:48Z",
+    "creation_tx": "4LteGjWEqA5RZ3EAgQMsw2pgNNnWs7ceKFebkkDSaah6uyYT91Vp8NQLNaRe2rytnSaDHCjoaMeiBnN1SgWQYc2u",
+    "in_archive": true,
+    "is_case": true,
+    "token_mint": "9cRCn9rGT8V2imeM2BaKs13yhMEais3ruM3rPvTGpump"
+   },
+   {
+    "created_at": "2026-11-08T17:24:33Z",
+    "creation_tx": "2TpHy4m3EjV5BrYi3vpwbB9oh5SgpKwpzYtE3GtTMRvtREJknpxUbdsM3UXtBxyidtx9jrbTgc5njz48SqVA6qgQ",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "9zeTqCPi9Ct8eFmgBSY9dr47U8o7e5DWKXkBVqQYpump"
+   },
+   {
+    "created_at": "2026-11-11T00:17:19Z",
+    "creation_tx": "5s15nrDzjt8NzaRkauX3165aESzSSCk9V9XHACsyrkJKoyMBBwTjMpXJPFHHL2zjJs8gacHtPy2V636nCqXJAdQ3",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "BLrKuqTC9YhPvLpUsZCRipXw3v3igFWeuYTJ6e5Tpump"
+   },
+   {
+    "created_at": "2026-11-17T18:15:31Z",
+    "creation_tx": "5dEbkNbvoNtB73NMpuhq1rRhXV4o7Y4z7tuju6fwVHePim5odixo93LfP9Cb9z6wytvkzD85TZUopcZg9RCvpEHE",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "BbfxJbGYi7XTu7rpozEsbK43SL5QM4zS81hK4VcTEU6g"
+   },
+   {
+    "created_at": "2026-11-08T15:47:43Z",
+    "creation_tx": "4tABx6NLW8yNgtFYWnCLTY8wiKwuQdsdkyNLNCRQFxKbHHPyYRV1ksTsbZ2QngxuNGqykeajATP65SyG4VWwnmyZ",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "ErvM3kEjJeCJZ24RSs4H75nSHGxkNxZaDyDKb2odpump"
+   }
+  ]
+ },
+ "generated_at": "2026-12-05T08:04:15Z",
+ "source": "blacklist.py (cases + case_creators + families + creator_tokens in data/graveyard.db)",
+ "wallet_count": 25
+}
