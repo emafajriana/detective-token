@@ -35,20 +35,20 @@ The scope is deliberately narrow: this is not a general new-token scanner.
 Newborns are archived as raw material, and flagged at birth only when they
 strongly match a known serial-launcher family.
 
-## Verified results (as of 5 Dec 2026)
+## Verified results (as of 5 Dec 2026, 19:48 WIB)
 
 All figures below are read from the live database — nothing is hand-typed.
 The pipeline keeps running (patrol every 30 minutes, detector every
 2 hours), so the counts keep moving after this date stamp:
 
-- **6,118** Solana pools archived, **8,358** patrol snapshots stored
-- **1,060** historical candidates queued for death checks (753 checked)
-- **43 confirmed cases: 31 deaths and 12 resurrections**
-- **2 families** reconstructed (26 and 7 member cases)
-- Creator wallets resolved for **33 / 43 cases** (token creator and pool
+- **6,232** Solana pools archived, **8,512** patrol snapshots stored
+- **1,060** historical candidates queued for death checks (823 checked)
+- **48 confirmed cases: 36 deaths and 12 resurrections**
+- **3 families** reconstructed (39, 7 and 2 member cases)
+- Creator wallets resolved for **48 / 48 cases** (token creator and pool
   creator for each) via Helius indexed history
-- Developer blacklist: **25 creator wallets**, **115 tokens** those
-  wallets are confirmed to have created — **111 of them still live**
+- Developer blacklist: **41 creator wallets**, **132 tokens** those
+  wallets are confirmed to have created — **127 of them still live**
   outside the archive and the case list
 - Archive state: 4,324 active pools, 1,734 fading
 
@@ -88,8 +88,8 @@ archive.
 - **Expand**: for every blacklisted wallet, the module enumerates the
   *other* tokens that wallet created (Helius parsed history; a candidate
   is stored only after the creator resolver confirms the wallet really
-  created that mint). As of 5 Dec 2026 that is **115 confirmed tokens**,
-  **111 of them still live** outside our archive and case list — exactly
+  created that mint). As of 5 Dec 2026 (19:48 WIB) that is **132 confirmed
+  tokens**, **127 of them still live** outside our archive and case list — exactly
   the tokens the amber pre-buy warning above exists to catch: new names,
   same developers, old death records.
 
