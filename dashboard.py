@@ -30,6 +30,20 @@ case pools live in the detector's candidate set, not in pools.
 The search itself is client-side JavaScript over that embedded
 index — the page still makes zero external requests.
 
+Step 14 turns the search into a pre-buy warning check. When a CA
+misses the archive, the page can fall back to a live lookup through
+a tiny Cloudflare Worker (worker/lookup-worker.js, outside this
+repo) that holds the CoinGecko Pro key server-side — the key never
+reaches the page — and returns the token, its pools and its
+creator (dev) wallet. The fallback is OFF until LOOKUP_ENDPOINT
+below is filled with the deployed Worker URL; with it empty the
+page behaves exactly as in step 13. Either way, a result whose
+token is a confirmed case / family member, or whose creator also
+created a case token, renders a prominent warning banner; a live
+token with a clean creator gets a neutral note that explicitly
+says the clean record is NOT a safety guarantee. Searched tokens
+are never written into the archive — the lookup is read-only.
+
 Usage:
   python3 dashboard.py once
 
@@ -409,20 +423,37 @@ h2 { color:#cfe3b8; font-size:1.25rem; border-bottom:1px solid #263325; padding-
 .b-risen { background:#31402a; color:#a9cc7e; border:1px solid #57763c; }
 .b-none { background:#232823; color:#8a947f; }
 .casefacts { margin-top:6px; font-size:.86rem; color:#b9bfa9; }
+.warnbanner { border-radius:8px; padding:12px 14px; margin:0 0 14px; font-size:.95rem; line-height:1.5; }
+.warnbanner.red { background:#3a1215; border:1px solid #c0392b; color:#ffd9d2; }
+.warnbanner.amber { background:#3a2c10; border:1px solid #d29a26; color:#ffe9bd; }
+.warnbanner strong { letter-spacing:.03em; }
+.neutralnote { margin-top:10px; font-size:.88rem; line-height:1.5; color:#b9bfa9; border:1px dashed #2c3a2a; border-radius:8px; padding:10px 12px; }
 footer { margin-top:44px; border-top:1px solid #263325; padding:16px 0 30px; color:#7d8b6d; font-size:.83rem; }
 """
 
 
-# Client-side CA search (step 13). The two JSON blobs and the
-# candidate count are substituted in render(); everything else is
-# fixed. ArchiveSearch is a top-level var on purpose: the same
-# functions the page runs can be exercised headlessly in node
-# against the rendered file. All dynamic values pass through
-# esc() before they reach innerHTML.
+# Step 14: live-lookup endpoint. The dashboard search is
+# archive-first; when a CA misses the archive, the page may ask a
+# tiny Cloudflare Worker (worker/lookup-worker.js in the project
+# folder, NOT in this repo) that holds the CoinGecko Pro key
+# server-side and answers with live token + pools + creator data.
+# EMPTY = fallback disabled and the page behaves exactly as in
+# step 13. After Firli deploys the Worker and sends its
+# workers.dev URL, paste it here and regenerate + republish.
+LOOKUP_ENDPOINT = ""
+
+# Client-side CA search (step 13; warning layer + live-lookup
+# fallback added in step 14). The two JSON blobs, the candidate
+# count and the lookup endpoint are substituted in render();
+# everything else is fixed. ArchiveSearch is a top-level var on
+# purpose: the same functions the page runs can be exercised
+# headlessly in node against the rendered file. All dynamic
+# values pass through esc() before they reach innerHTML.
 SEARCH_JS = r"""
 var DT_POOLS = __POOLS_JSON__;
 var DT_CASES = __CASES_JSON__;
 var DT_CANDS = __CANDS__;
+var DT_LOOKUP_ENDPOINT = __LOOKUP_ENDPOINT__;
 var ArchiveSearch = (function () {
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -456,6 +487,53 @@ var ArchiveSearch = (function () {
     return recs;
   }
   var ALL = collect();
+  // Step 14: creator wallets of the confirmed cases (token + pool
+  // creators from DT_CASES), for the warning check — a token whose
+  // creator also created a case token inherits the warning.
+  var CREATORS = {};
+  Object.keys(DT_CASES).forEach(function (addr) {
+    var cs = DT_CASES[addr];
+    [cs.tc, cs.pc].forEach(function (w) {
+      if (!w) return;
+      if (!CREATORS[w] || (!CREATORS[w].f && cs.f)) {
+        CREATORS[w] = {s: cs.s, f: cs.f, k: cs.k};
+      }
+    });
+  });
+  function emptyState(q, extra) {
+    var h = '<div class="hit"><h3>Not in the archive yet</h3><p>No archived pool matches <span class="mono">' +
+      esc(q) + "</span>. The archive covers every Solana pool the patrol has recorded since 2 Dec 2026 (" +
+      DT_POOLS.length.toLocaleString("en-US") + " pools and counting), plus " +
+      DT_CANDS.toLocaleString("en-US") + " older pools the detector is working through as history candidates. " +
+      "A token with no pool in either set has not been seen by the patrol.</p>";
+    if (extra) h += '<p class="dim">' + esc(extra) + "</p>";
+    return h + "</div>";
+  }
+  function groupSignals(g) {
+    var sig = {kind: null, df: null, ra: null, family: null};
+    g.pools.forEach(function (rec) {
+      if (rec.k && !sig.kind) { sig.kind = rec.k; sig.df = rec.df; sig.ra = rec.ra; }
+      if (rec.f && !sig.family) sig.family = rec.f;
+    });
+    return sig;
+  }
+  function archiveBanner(sig) {
+    var bits = [];
+    if (sig.kind === "death") {
+      bits.push("it is a confirmed death case in our archive (dead since " + esc(sig.df || "—") + ")");
+    } else if (sig.kind === "resurrection") {
+      bits.push("it is a confirmed resurrection case in our archive — it was dead from " +
+        esc(sig.df || "—") + " and came back " + esc(sig.ra || "—") + ", and a token that died once can die again");
+    }
+    if (sig.family) {
+      bits.push('it belongs to <span class="famtag">' + esc(sig.family) +
+        "</span>, a family of related dead tokens in our archive");
+    }
+    if (!bits.length) return "";
+    return '<div class="warnbanner red"><strong>WARNING — before you buy:</strong> ' +
+      "this token has a death record in our archive: " + bits.join("; ") +
+      ". Think twice before putting money into a token with this history.</div>";
+  }
   function score(rec, q, ql) {
     if (rec.m && rec.m === q) return 0;
     if (rec.p === q) return 1;
@@ -519,21 +597,21 @@ var ArchiveSearch = (function () {
       return '<p class="dim">Paste a full token CA for an exact match, or type at least 2 characters of a symbol or address.</p>';
     }
     if (!r.groups.length) {
-      return '<div class="hit"><h3>Not in the archive yet</h3><p>No archived pool matches <span class="mono">' +
-        esc(r.query) + "</span>. The archive covers every Solana pool the patrol has recorded since 2 Dec 2026 (" +
-        DT_POOLS.length.toLocaleString("en-US") + " pools and counting), plus " +
-        DT_CANDS.toLocaleString("en-US") + " older pools the detector is working through as history candidates. " +
-        "A token with no pool in either set has not been seen by the patrol.</p></div>";
+      return emptyState(r.query, "");
     }
-    var LIMIT = 40, shown = 0, truncated = false, parts = [];
-    r.groups.forEach(function (g) {
+    var LIMIT = 40, shown = 0, truncated = false, parts = [], topBanner = "";
+    r.groups.forEach(function (g, gi) {
       if (shown >= LIMIT) { truncated = true; return; }
       var poolsHtml = "";
       g.pools.forEach(function (rec) {
         if (shown < LIMIT) { poolsHtml += poolLine(rec); shown++; }
         else { truncated = true; }
       });
-      var head = '<div class="hit"><h3>' + esc(g.symbol || "Unknown token") + "</h3>";
+      var banner = archiveBanner(groupSignals(g));
+      var head = '<div class="hit">';
+      if (banner && gi === 0) topBanner = banner;
+      if (banner && gi > 0) head += banner;
+      head += "<h3>" + esc(g.symbol || "Unknown token") + "</h3>";
       if (g.mint) {
         head += '<div class="mintline">Mint <span class="mono" title="' + esc(g.mint) + '">' + esc(short(g.mint)) +
           '</span> <details><summary>full CA</summary><code class="mono">' + esc(g.mint) + "</code></details></div>";
@@ -542,14 +620,166 @@ var ArchiveSearch = (function () {
     });
     var note = '<p class="dim">' + r.total + (r.total === 1 ? " matching pool" : " matching pools") + " in the archive.</p>";
     if (truncated) note += '<p class="dim">Showing the first ' + LIMIT + " — paste the full CA for an exact match.</p>";
-    return note + parts.join("");
+    return topBanner + note + parts.join("");
   }
-  return {search: search, render: render, count: ALL.length};
+  function renderMiss(qRaw, note) {
+    return emptyState((qRaw || "").trim(), note || "");
+  }
+  function moneyJs(v) {
+    if (v === null || v === undefined || v === "") return null;
+    var n = Number(v);
+    if (!isFinite(n)) return null;
+    return "$" + n.toLocaleString("en-US",
+      {maximumFractionDigits: n < 1 ? 6 : 2});
+  }
+  function renderLive(data) {
+    var t = (data && data.token) || {}, pools = (data && data.pools) || [];
+    var parts = [];
+    // Warning signals first: the token itself a case (defensive —
+    // the archive normally catches those before any live lookup),
+    // or its creator also created a token in our case archive.
+    var caseCs = null;
+    if (t.address) {
+      Object.keys(DT_CASES).forEach(function (addr) {
+        if (DT_CASES[addr].m === t.address) caseCs = DT_CASES[addr];
+      });
+    }
+    var hit = t.creator ? CREATORS[t.creator] : null;
+    if (caseCs) {
+      parts.push(archiveBanner({kind: caseCs.k, df: caseCs.df,
+        ra: caseCs.ra, family: caseCs.f}));
+    } else if (hit) {
+      var what = hit.k === "resurrection"
+        ? "a confirmed resurrection case" : "a confirmed death case";
+      var famBit = hit.f
+        ? ' (family <span class="famtag">' + esc(hit.f) + "</span>)" : "";
+      parts.push('<div class="warnbanner amber"><strong>WARNING — ' +
+        "before you buy:</strong> this token's developer has a " +
+        "death record in our archive: the same creator wallet also " +
+        "created " + esc(hit.s || "another token") + ", " + what +
+        famBit + ". A developer whose token died before can let " +
+        "another one die — think twice before buying.</div>");
+    }
+    var head = '<div class="hit"><h3>' + esc(t.symbol || "Unknown token");
+    if (t.name && t.name !== t.symbol) {
+      head += ' <span class="dim">— ' + esc(t.name) + "</span>";
+    }
+    head += "</h3>";
+    head += '<p class="dim" style="margin:.2rem 0 .4rem">Live lookup ' +
+      "via CoinGecko — not in the archive yet.</p>";
+    if (t.address) {
+      head += '<div class="mintline">Mint <span class="mono" title="' +
+        esc(t.address) + '">' + esc(short(t.address)) +
+        '</span> <details><summary>full CA</summary><code class="mono">' +
+        esc(t.address) + "</code></details></div>";
+    }
+    if (t.creator) {
+      head += '<div class="mintline">Creator (dev wallet) ' +
+        '<span class="mono" title="' + esc(t.creator) + '">' +
+        esc(short(t.creator)) +
+        '</span> <details><summary>full wallet</summary>' +
+        '<code class="mono">' + esc(t.creator) +
+        "</code></details></div>";
+    } else {
+      head += '<div class="mintline">Creator (dev wallet): could ' +
+        "not be resolved from public data.</div>";
+    }
+    var stats = [];
+    var pr = moneyJs(t.price_usd); if (pr) stats.push("price " + pr);
+    var rs = moneyJs(t.total_reserve_in_usd);
+    if (rs) stats.push("total pool reserve " + rs);
+    var mc = moneyJs(t.market_cap_usd);
+    if (mc) stats.push("market cap " + mc);
+    if (stats.length) {
+      head += '<p class="dim" style="margin:.35rem 0 0">' +
+        stats.join(" · ") + "</p>";
+    }
+    var poolsHtml = "";
+    pools.forEach(function (p) {
+      var rv = moneyJs(p.reserve_usd), vv = moneyJs(p.volume_24h_usd);
+      poolsHtml += '<li><span class="mono" title="' + esc(p.address || "") +
+        '">' + esc(short(p.address)) + '</span><br><span class="dim">' +
+        esc(p.name || "?") + (p.dex ? " · " + esc(p.dex) : "") +
+        (rv ? " · reserve " + rv : "") +
+        (vv ? " · 24h volume " + vv : "") +
+        (p.pool_created_at
+          ? " · pool created " + esc(String(p.pool_created_at).slice(0, 10))
+          : "") + "</span></li>";
+    });
+    var card = head + (poolsHtml
+      ? '<ul class="poollist">' + poolsHtml + "</ul>"
+      : '<p class="dim">No pools listed on CoinGecko for this token.</p>');
+    if (!caseCs && !hit) {
+      if (t.creator) {
+        card += '<div class="neutralnote">No death record found for ' +
+          "this token or its creator in our archive. <strong>This " +
+          "is not a safety guarantee</strong> — the archive only " +
+          "covers what the patrol has recorded, and a clean record " +
+          "here says nothing about a token's contract, liquidity " +
+          "or team. Always do your own research before buying.</div>";
+      } else {
+        card += '<div class="neutralnote">The creator check could ' +
+          "not be run for this token, so there is no creator " +
+          "verdict either way. <strong>Unknown is not the same as " +
+          "safe</strong> — and even a clean record in our archive " +
+          "would not be a safety guarantee. Always do your own " +
+          "research before buying.</div>";
+      }
+    }
+    parts.push(card + "</div>");
+    return parts.join("");
+  }
+  return {search: search, render: render, renderLive: renderLive,
+          renderMiss: renderMiss, count: ALL.length};
 })();
 (function () {
   var input = document.getElementById("ca-q"), out = document.getElementById("ca-results");
   if (!input || !out) return;
-  function go() { out.innerHTML = ArchiveSearch.render(input.value); }
+  var seq = 0;
+  function looksLikeMint(q) {
+    return /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(q);
+  }
+  function go() {
+    var my = ++seq;
+    out.innerHTML = ArchiveSearch.render(input.value);
+    // Live-lookup fallback (step 14): only on an archive miss, only
+    // for a full mint-shaped query, only when an endpoint is set.
+    var r = ArchiveSearch.search(input.value);
+    if (r.tooShort || r.groups.length) return;
+    var q = (input.value || "").trim();
+    if (!DT_LOOKUP_ENDPOINT || !looksLikeMint(q)) return;
+    out.innerHTML = ArchiveSearch.renderMiss(q, "") +
+      '<p class="dim">Checking CoinGecko live for this CA…</p>';
+    var url = DT_LOOKUP_ENDPOINT.replace(/\/+$/, "") +
+      "/?ca=" + encodeURIComponent(q);
+    var ctrl = (typeof AbortController !== "undefined")
+      ? new AbortController() : null;
+    var timer = ctrl
+      ? setTimeout(function () { ctrl.abort(); }, 9000) : null;
+    fetch(url, ctrl ? {signal: ctrl.signal} : {})
+      .then(function (resp) {
+        if (!resp.ok) throw new Error("http " + resp.status);
+        return resp.json();
+      })
+      .then(function (data) {
+        if (timer) clearTimeout(timer);
+        if (my !== seq) return; // a newer keystroke owns the pane
+        if (data && data.found) {
+          out.innerHTML = ArchiveSearch.renderLive(data);
+        } else {
+          out.innerHTML = ArchiveSearch.renderMiss(q,
+            "The live CoinGecko lookup was also tried — no token " +
+            "found there for this CA either.");
+        }
+      })
+      .catch(function () {
+        if (timer) clearTimeout(timer);
+        if (my !== seq) return;
+        out.innerHTML = ArchiveSearch.renderMiss(q,
+          "The live CoinGecko lookup is unavailable right now, so " +
+          "only the archive was checked.");
+      });
+  }
   input.addEventListener("input", go);
   input.addEventListener("keydown", function (e) {
     if (e.key === "Enter") { e.preventDefault(); go(); }
@@ -712,11 +942,22 @@ def render(g):
     # ---- Token CA search ------------------------------------------
     L.append("<section>")
     L.append("<h2>Search the archive — token CA</h2>")
-    L.append('<p style="color:#b9bfa9">Every pool in the archive '
-             'is embedded in this page. Paste a token contract '
-             'address (CA / mint), a pool address, or a symbol — '
-             'the search runs locally in your browser; no request '
-             'leaves the page.</p>')
+    if LOOKUP_ENDPOINT:
+        L.append('<p style="color:#b9bfa9">Every pool in the archive '
+                 'is embedded in this page. Paste a token contract '
+                 'address (CA / mint), a pool address, or a symbol — '
+                 'the archive search runs locally in your browser. '
+                 'If a CA is not in the archive yet, the page asks '
+                 'CoinGecko live (through a small proxy that keeps '
+                 'the API key server-side) for the token, its pools '
+                 'and its creator wallet, and warns you when the '
+                 'token or its developer has a death record here.</p>')
+    else:
+        L.append('<p style="color:#b9bfa9">Every pool in the archive '
+                 'is embedded in this page. Paste a token contract '
+                 'address (CA / mint), a pool address, or a symbol — '
+                 'the search runs locally in your browser; no request '
+                 'leaves the page.</p>')
     L.append('<div class="searchbox"><input id="ca-q" type="text" '
              'autocomplete="off" spellcheck="false" '
              'placeholder="Paste a token CA (mint), pool address, '
@@ -878,7 +1119,9 @@ def render(g):
     script = (SEARCH_JS
               .replace("__POOLS_JSON__", pools_json)
               .replace("__CASES_JSON__", cases_json)
-              .replace("__CANDS__", str(g["candidates_total"])))
+              .replace("__CANDS__", str(g["candidates_total"]))
+              .replace("__LOOKUP_ENDPOINT__",
+                       json.dumps(LOOKUP_ENDPOINT)))
     L.append(f"<script>{script}</script>")
     L.append("</body>")
     L.append("</html>")
