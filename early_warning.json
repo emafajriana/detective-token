@@ -1,9 +1,97 @@
 {
  "fading_pools_resolved": 1682,
- "flagged_count": 0,
- "flagged_pool_entries": 0,
- "flagged_pools": [],
- "generated_at": "2026-12-05T11:29:45Z",
+ "flagged_count": 5,
+ "flagged_pool_entries": 5,
+ "flagged_pools": [
+  {
+   "linked_case_ids": [
+    52
+   ],
+   "linked_cases": [
+    "\u6597\u7b20 (case 52)"
+   ],
+   "matched_in": [
+    "blacklist",
+    "case_creators"
+   ],
+   "matched_role": "pool_creator",
+   "matched_wallet": "9C4nRvhhVquCKATjDCx5FKvNS9PNgNqgyWy9AcoDjYv5",
+   "pool_address": "6HiYuB6QgGDF7js8F7Z2bfMLU91v3f6WnzfUUCA1oTqo",
+   "token_mint": "6peC7QDz2JUcz81TruRvtGmNNF7H8LD22Nh8BPaPpump",
+   "token_symbol": "SCBitcoin"
+  },
+  {
+   "linked_case_ids": [
+    52
+   ],
+   "linked_cases": [
+    "\u6597\u7b20 (case 52)"
+   ],
+   "matched_in": [
+    "blacklist",
+    "case_creators"
+   ],
+   "matched_role": "pool_creator",
+   "matched_wallet": "9C4nRvhhVquCKATjDCx5FKvNS9PNgNqgyWy9AcoDjYv5",
+   "pool_address": "A9YMgmasbzuxckK1HcCecmZe4dctgyjScsAY21UoxHWB",
+   "token_mint": "2U6F8f3tbTs641VAiMRnVznwnazgaWB7WM8EAEKxpump",
+   "token_symbol": "BUF"
+  },
+  {
+   "linked_case_ids": [
+    47
+   ],
+   "linked_cases": [
+    "STONK (case 47)"
+   ],
+   "matched_in": [
+    "blacklist",
+    "case_creators"
+   ],
+   "matched_role": "token_creator",
+   "matched_wallet": "5CEbueQnq1Ym2uSSx2xXds3jQAqT1BDnkA59RZobSPAG",
+   "pool_address": "BekqiJi9AGqvkWN3ZdpqsdA74kzagVKWuddy2cWyhtLh",
+   "token_mint": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+   "token_symbol": "STONK"
+  },
+  {
+   "linked_case_ids": [
+    41,
+    46
+   ],
+   "linked_cases": [
+    "CLAUDIA (case 41)",
+    "ACTG (case 46)"
+   ],
+   "matched_in": [
+    "blacklist",
+    "case_creators"
+   ],
+   "matched_role": "token_creator",
+   "matched_wallet": "bwamJzztZsepfkteWRChggmXuiiCQvpLqPietdNfSXa",
+   "pool_address": "BoVkHSkND6JGxZzWUMaZZz4gkfDyM4apyNNm39mTsnSD",
+   "token_mint": "GoEnrsvT8xMHDKgwDTVJzbE2JybH7ZKXnuHjaEa8DhwH",
+   "token_symbol": "QBTC"
+  },
+  {
+   "linked_case_ids": [
+    47
+   ],
+   "linked_cases": [
+    "STONK (case 47)"
+   ],
+   "matched_in": [
+    "blacklist",
+    "case_creators"
+   ],
+   "matched_role": "token_creator",
+   "matched_wallet": "5CEbueQnq1Ym2uSSx2xXds3jQAqT1BDnkA59RZobSPAG",
+   "pool_address": "FWPCkc4R1qjaQg5bwwLpkwC7UaESEqvuzeybyCdvmVdL",
+   "token_mint": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+   "token_symbol": "STONK"
+  }
+ ],
+ "generated_at": "2026-12-05T13:32:14Z",
  "source": "poolcreators.py (pool_creators + blacklist + case_creators in data/graveyard.db)",
  "watchlist_dev_count": 102,
  "watchlist_devs": [
