@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Graveyard Shift — snapshot / polling engine (v1, PATROL layer).
+"""Detective Token — snapshot / polling engine (v1, PATROL layer).
 
 One cycle fetches Solana onchain pool data from the CoinGecko API
 (new pools, pages 1-3, plus trending pools, page 1) and stores a
@@ -157,8 +157,34 @@ def utcnow_iso():
 def open_db():
     os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
     conn = sqlite3.connect(DB_PATH)
+    # Concurrency hardening (step 11): every process that shares this
+    # DB (poller, detector, devtrack, genealogy, brief, analysis,
+    # dashboard) connects through here. WAL mode lets readers and the
+    # one writer proceed concurrently instead of locking each other
+    # out; it is persistent on the DB file, and re-asserting it here
+    # is a no-op once set. busy_timeout makes a writer wait for a
+    # sibling's transaction instead of dying with 'database is
+    # locked' (the 2026-12-04 patrol failure).
+    conn.execute("PRAGMA busy_timeout = 30000")
+    conn.execute("PRAGMA journal_mode = WAL")
     conn.executescript(SCHEMA)
     return conn
+
+
+def commit_retry(conn, attempts=3, delay_s=2.0):
+    """Commit, riding out a transient 'database is locked' from a
+    sibling process with a bounded retry, so a patrol/detector
+    overlap degrades to a pause, never a failed cycle. The
+    transaction stays open across a failed commit, so retrying the
+    commit itself is safe."""
+    for attempt in range(attempts):
+        try:
+            conn.commit()
+            return
+        except sqlite3.OperationalError as e:
+            if "locked" not in str(e) or attempt == attempts - 1:
+                raise
+            time.sleep(delay_s)
 
 
 def to_float(value):
@@ -282,7 +308,7 @@ def run_cycle(conn, mode):
     run_id = conn.execute(
         "INSERT INTO poll_runs (started_at, status) VALUES (?, 'running')",
         (started,)).lastrowid
-    conn.commit()
+    commit_retry(conn)
 
     seen = {}          # address -> (pool, snapshot, source); last write wins
     sources = {}       # address -> set of sources it appeared in
@@ -324,7 +350,7 @@ def run_cycle(conn, mode):
         "UPDATE poll_runs SET finished_at = ?, status = ?, note = ?"
         " WHERE id = ?",
         (utcnow_iso(), status, note, run_id))
-    conn.commit()
+    commit_retry(conn)
 
     return {
         "started_at": started,
@@ -349,7 +375,7 @@ def print_summary(summary):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Graveyard Shift poller")
+    parser = argparse.ArgumentParser(description="Detective Token poller")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("once", help="run a single polling cycle")
     loop_p = sub.add_parser("loop", help="repeat polling cycles")

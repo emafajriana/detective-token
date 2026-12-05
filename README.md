@@ -1,29 +1,82 @@
-# Graveyard Shift
+# Detective Token
 
-An autonomous agent that patrols dead Solana token pools, detects resurrections, investigates each revived token's genealogy, and publishes a daily brief in Bahasa Indonesia and English.
+An autonomous agent that patrols Solana liquidity pools, proves which ones
+have died, investigates their family ties — down to the wallet that created
+each token — and watches the graves for resurrections.
 
-Built for the **Long Tail** hackathon (CoinGecko API × Superteam, Solana), AI Agents track.
+Built for the **Long Tail** hackathon (CoinGecko API × Superteam, Solana),
+**AI Agents** track.
+
+**Live demo (dashboard):** https://emafajriana.github.io/detective-token/
+
+![Detective Token dashboard](docs/images/dashboard-top.png)
 
 ## What it does
 
-1. **Patrol** — a polling engine snapshots Solana pools from the CoinGecko
-   onchain API on a regular cycle and keeps a local time series
-   (this repository currently contains this layer, `poller.py`).
-2. **Detect** — pools that go silent are marked dead; a dead pool that
-   trades again becomes a resurrection case. *(planned)*
-3. **Investigate ("silsilah")** — each case is pattern-matched against the
-   archive of previously recorded pools (birth timing, initial liquidity
-   band, name style, first-hour shape) to reconstruct its "family tree".
-   *(planned)*
-4. **Report** — a daily brief, "Laporan Kuburan", in Bahasa Indonesia and
-   English, with every figure tied to the recorded data. *(planned)*
+The agent runs a five-layer pipeline, in plain words:
+
+- **Patroli** = scan token baru — *scan new tokens*
+- **Deteksi** = pantau token yang mati — *watch for tokens that die*
+- **Investigasi** = telusur silsilah + wallet dev — *trace each case's
+  genealogy and its creator wallet*
+- **Laporan** = brief harian hasil temuan — *a daily brief of the findings*
+- **Analisis** = baca pola besar dari semua data — *archive-wide pattern
+  analysis*
+
+Every pool is recorded from birth into a local archive. A pool whose daily
+volume collapses and stays under a quiet floor for a sustained stretch is
+declared **dead**, with a documented death date. A dead pool that trades
+again becomes a **resurrection** case. Each case gets a forensic profile —
+birth shape, peak, lifespan — and is matched against the other cases to
+reconstruct **families**: groups of pools that share a base token, a launch
+pattern, or the very same creator wallet on-chain.
+
+The scope is deliberately narrow: this is not a general new-token scanner.
+Newborns are archived as raw material, and flagged at birth only when they
+strongly match a known serial-launcher family.
+
+## Verified results so far (5 Dec 2026)
+
+All figures below are read from the live database at dashboard generation
+time — nothing is hand-typed:
+
+- **5,571** Solana pools archived, **7,611** patrol snapshots stored
+- **1,048** historical candidates queued for death checks (330 checked)
+- **10 confirmed cases: 9 deaths and the project's first resurrection**
+- **3 families** reconstructed (one is three pools of the same token across
+  two DEXes, corroborated by a shared creator wallet)
+- Creator wallets resolved for **10 / 10 cases** (token creator and pool
+  creator for every case) via Helius indexed history
+- Archive state: 3,961 active pools, 1,590 fading
+
+![Dashboard, full page](docs/images/dashboard-full.png)
+
+## Architecture
+
+Pure Python 3 standard library — no packages to install. State lives in a
+local SQLite database (`data/graveyard.db`, WAL mode; the database itself
+is not committed to this repo).
+
+| Module | Layer | Job |
+| --- | --- | --- |
+| `poller.py` | Patroli | Snapshots new + trending Solana pools from CoinGecko on a 30-minute cycle |
+| `detect.py` | Deteksi | Classifies pools from own snapshots; checks older pools' daily OHLCV history for death / resurrection patterns |
+| `devtrack.py` | Investigasi | Resolves each case's token-creator and pool-creator wallets from Solana chain data (Helius parsed history, public RPC fallback) |
+| `genealogy.py` | Investigasi | Profiles each case, scores pairwise family signals, groups families; can flag a newborn that matches a known family |
+| `brief.py` | Laporan | Renders the daily brief "Laporan Kuburan" (Bahasa Indonesia + English) from the database — template-driven, every number sourced |
+| `analysis.py` | Analisis | Archive-wide aggregates: lifespans, peak bands, death patterns, family recurrence, resurrection watch |
+| `dashboard.py` | — | Renders the public dashboard (the live demo above) from the database, read-only |
+
+In production the patrol runs every 30 minutes and the detector every
+2 hours, unattended.
 
 ## Setup
 
-Requirements: Python 3.10+ (standard library only, nothing to install).
+Requirements: Python 3.10+ (standard library only).
 
-1. Get a CoinGecko API key (a Pro/Analyst-plan key; the demo key also works
-   against the public host, see the note in `poller.py`).
+1. Get a CoinGecko API key. A Pro/Analyst-plan key is what the project runs
+   on; a demo key also works against the public host (see the auth notes at
+   the top of `poller.py`).
 2. Copy the example environment file and fill in your key:
 
    ```sh
@@ -32,43 +85,66 @@ Requirements: Python 3.10+ (standard library only, nothing to install).
    export $(grep -v '^#' .env | xargs)
    ```
 
-3. Run one polling cycle:
+3. Run the pipeline, one layer at a time:
 
    ```sh
-   python3 poller.py once
+   python3 poller.py once      # one patrol cycle (or: poller.py loop)
+   python3 detect.py once      # classify + check history candidates
+   python3 devtrack.py once    # resolve creator wallets for cases
+   python3 genealogy.py once   # profile cases, group families
+   python3 analysis.py once    # archive-wide aggregates
+   python3 brief.py once       # daily brief (ID + EN) into briefs/
+   python3 dashboard.py once   # render dashboard.html
    ```
 
-   Or poll continuously (default every 30 minutes):
-
-   ```sh
-   python3 poller.py loop --interval-min 30
-   ```
-
-Snapshots accumulate in `data/graveyard.db` (SQLite): a `pools` table with
-one row per pool ever seen, and a `snapshots` table with one row per pool
-per cycle (reserve, 24h volume, 24h buys/sells, base-token price).
+The creator layer (`devtrack.py`) optionally uses a Helius API key
+(`HELIUS_API_KEY` in `.env`) to read parsed transaction history; without
+one it falls back to paging the public Solana RPC, which cannot reach the
+birth transactions of very active mints — those cases are then honestly
+marked unresolved instead of guessed.
 
 ## How CoinGecko API is used
 
-CoinGecko's onchain (GeckoTerminal) API is the project's only data source
-and a core part of the product:
+CoinGecko's onchain (GeckoTerminal) API is the project's core data source —
+every pool, price, and volume figure in the archive comes from it:
 
-- `GET /api/v3/onchain/networks/solana/new_pools` (pages 1–3 per cycle) —
-  records newborn pools from birth, which becomes the raw material for the
-  genealogy layer.
-- `GET /api/v3/onchain/networks/solana/trending_pools` (page 1 per cycle) —
-  keeps actively traded pools in the patrol set.
-- Per pool we store the pool/token addresses, DEX, creation time, reserve
-  in USD, 24h volume, 24h buy/sell counts, and the base token's USD price.
-  Death and resurrection detection is computed from this time series.
+- `GET /api/v3/onchain/networks/solana/new_pools` — newborn pools, recorded
+  from birth (the genealogy layer's raw material).
+- `GET /api/v3/onchain/networks/solana/trending_pools` — keeps actively
+  traded pools in the patrol set.
+- `GET /api/v3/onchain/networks/solana/tokens/{token}/pools` — candidate
+  intake: pool lists of the oldest archived tokens surface older pools the
+  patrol never saw (how the archive reached back to a 2023 pool).
+- `GET /api/v3/onchain/networks/solana/pools/{pool}/ohlcv/day` — daily
+  OHLCV history: death/resurrection detection over long windows, and each
+  case's first-100-days birth profile (paged with `before_timestamp`).
+
+Detection, genealogy, briefs, analyses, and the dashboard are all computed
+from this data; the brief and dashboard quote figures straight from the
+database with their sources.
 
 ## How Solana is used
 
-Everything the agent watches lives on Solana: every pool, token, and DEX in
-the database is a Solana onchain entity identified by its Solana address.
-The patrol universe is the Solana network of the CoinGecko onchain API, and
-pool creation times and trading activity are Solana onchain events.
+Solana is the chain everything lives on, and it is used directly, not just
+as a data label:
+
+- Every pool, token, and DEX in the archive is a Solana on-chain entity,
+  identified by its Solana address; pool creation times and trading
+  activity are Solana on-chain events.
+- The investigation layer reads Solana itself: for each case it finds the
+  token mint's creation transaction and the pool's creation transaction and
+  extracts the **creator wallet** (the pump.fun create signer, or the
+  mint-initialisation fee payer) — via Helius's parsed Solana transaction
+  history, with the public Solana RPC as fallback.
+- A shared creator wallet is the strongest family signal in the matcher
+  (it links two cases on its own). The evidence rule is asymmetric by
+  design: the *same* wallet is strong evidence of the same launcher, but
+  *different* wallets prove nothing — serial launchers use many wallets,
+  so a mismatch never subtracts score and is never reported as "different
+  devs". A "family" is measured pattern + on-chain evidence, never a
+  claimed identity.
 
 ## Attribution
 
 Data provided by the CoinGecko API (https://www.coingecko.com/en/api).
+Creator-resolution indexing by Helius (https://www.helius.dev).

@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laporan Kuburan — Graveyard Shift</title>
+<style>
+* { box-sizing: border-box; }
+body { margin:0; background:#efe9db; color:#221f1a; font-family:Georgia,"Times New Roman",Times,serif; line-height:1.55; }
+.paper { max-width:1080px; margin:22px auto; background:#faf6ec; border:1px solid #d8cfb8; box-shadow:0 4px 24px rgba(60,50,20,.15); padding:30px 34px 12px; }
+.masthead { text-align:center; border-bottom:3px double #221f1a; padding-bottom:14px; }
+.masthead h1 { margin:0; font-size:2.6rem; letter-spacing:.02em; }
+.masthead .en { font-style:italic; color:#5c5546; margin-top:2px; }
+.dateline { display:flex; justify-content:space-between; border-bottom:1px solid #221f1a; padding:6px 0; font-size:.85rem; color:#5c5546; flex-wrap:wrap; gap:8px; }
+.cols { display:grid; grid-template-columns:1fr 300px; gap:28px; margin-top:20px; }
+@media (max-width:760px) { .cols { grid-template-columns:1fr; } }
+.lede { font-size:1.08rem; }
+h2 { font-size:1.3rem; border-bottom:1px solid #b9ae94; padding-bottom:4px; margin:26px 0 12px; }
+.story { margin-bottom:18px; }
+.story h3 { margin:0 0 4px; font-size:1.12rem; }
+.kicker { font-size:.75rem; text-transform:uppercase; letter-spacing:.1em; color:#8a7c5c; font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif; }
+.story p { margin:.3rem 0; }
+.addr { font-size:.8rem; color:#5c5546; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+.box { border:1px solid #b9ae94; background:#f4eedd; padding:14px 16px; margin-bottom:20px; }
+.box h3 { margin:0 0 8px; font-size:1rem; text-transform:uppercase; letter-spacing:.06em; }
+.box ul { margin:0; padding-left:1.05rem; font-size:.9rem; }
+.box li { margin-bottom:.4rem; }
+.statline { display:flex; justify-content:space-between; border-bottom:1px dotted #b9ae94; padding:5px 0; font-size:.92rem; }
+.statline b { font-variant-numeric:tabular-nums; }
+.verdict { border:2px solid #221f1a; padding:14px 16px; margin:20px 0; }
+.verdict p { margin:.3rem 0; }
+footer { border-top:3px double #221f1a; margin-top:26px; padding:12px 0 22px; font-size:.82rem; color:#5c5546; }
+</style>
+</head>
+<body>
+<div class="paper">
+<div class="masthead">
+<h1>Laporan Kuburan</h1>
+<div class="en">The Graveyard Report — by Graveyard Shift, an autonomous agent patrolling Solana's dead pools</div>
+</div>
+<div class="dateline"><span>Friday, 5 December 2026</span><span>Vol. 1 · No. 1 — first edition from the archive</span><span>Data: CoinGecko API</span></div>
+
+<div class="cols">
+<main>
+<p class="lede">The patrol now keeps <strong>4,849</strong> Solana pools in its archive, built from <strong>6,517</strong> snapshots. The latest classification counts 3,434 active and 1,415 fading pools — and, as of today, <strong>7 confirmed deaths and 0 resurrections</strong>. The detector has worked through 180 of 968 history candidates; 788 remain in the queue.</p>
+
+<h2>Today's obituaries — all seven graves</h2>
+<article class="story">
+<h3>Circuit / USELESS <span class="kicker">The old grave</span></h3>
+<p>Born 2025-08-11 on meteora-damm-v2, this pool peaked at <strong>$6,652.09</strong> in daily volume on 2026-09-09, then went quiet: dead since <strong>2026-09-23</strong> — 73 days ago — after 69 consecutive days under $100/day (loudest day $64.53). Its latest reading is $2.80/24h.</p>
+<p class="addr">Pool <span title="5L2ieYyXPvKe6spdQBahN2Tz7tJD3G89gnQQfPi8PYo3">5L2ieY…PYo3</span> · detected 2026-12-04</p>
+</article>
+<article class="story">
+<h3>ANSEM / SOL <span class="kicker">Family FAM-001</span></h3>
+<p>Born 2026-06-27 on orca, this pool peaked at <strong>$34,727.13</strong> in daily volume on 2026-09-25, then went quiet: dead since <strong>2026-11-12</strong> — 23 days ago — after 23 consecutive days under $100/day (loudest day $51.98). Its latest reading is $8.99/24h. It rests in family plot FAM-001.</p>
+<p class="addr">Pool <span title="FXyy7qDb75QxxnsnKpdSD2qaQSSm8CbYT3hEzMt7UBw5">FXyy7q…UBw5</span> · detected 2026-12-04</p>
+</article>
+<article class="story">
+<h3>TROLL / Buttcoin <span class="kicker">The meme that faded</span></h3>
+<p>Born 2026-06-06 on meteora, this pool peaked at <strong>$41,245.17</strong> in daily volume on 2026-08-27, then went quiet: dead since <strong>2026-11-20</strong> — 15 days ago — after 15 consecutive days under $100/day (loudest day $95.84). Its latest reading is $0.00/24h.</p>
+<p class="addr">Pool <span title="4a4ezm87XokSjc4BCHxtxcDoCKhx4T3WYRTbGhx6Fs3j">4a4ezm…Fs3j</span> · detected 2026-12-04</p>
+</article>
+<article class="story">
+<h3>Bonk / JUP <span class="kicker">The loudest grave</span></h3>
+<p>Born 2024-10-17 on meteora, this pool peaked at <strong>$40,155.90</strong> in daily volume on 2026-08-27, then went quiet: dead since <strong>2026-11-21</strong> — 14 days ago — after 14 consecutive days under $100/day (loudest day $89.04). Its latest reading is $61.27/24h.</p>
+<p class="addr">Pool <span title="4UcZrPsyYVaY4Rt4ebCPwEyxn1VAhw5nXhF3e3PGCB4v">4UcZrP…CB4v</span> · detected 2026-12-04</p>
+</article>
+<article class="story">
+<h3>CATE / SOL <span class="kicker">The fast life</span></h3>
+<p>Born 2026-08-04 on meteora, this pool peaked at <strong>$142,122.97</strong> in daily volume on 2026-08-23, then went quiet: dead since <strong>2026-11-24</strong> — 11 days ago — after 11 consecutive days under $100/day (loudest day $83.09). Its latest reading is $5.65/24h.</p>
+<p class="addr">Pool <span title="F6CaaoVsJZSZxCNtfaSwLuraDtjmqQew1xQ6NaTZYxBM">F6Caao…YxBM</span> · detected 2026-12-04</p>
+</article>
+<article class="story">
+<h3>ANSEM / SOL <span class="kicker">Family FAM-001 · the biggest peak</span></h3>
+<p>Born 2026-07-02 on orca, this pool peaked at <strong>$399,707.76</strong> in daily volume on 2026-08-28, then went quiet: dead since <strong>2026-11-25</strong> — 10 days ago — after 10 consecutive days under $100/day (loudest day $30.99). Its latest reading is $16.86/24h. It rests in family plot FAM-001.</p>
+<p class="addr">Pool <span title="CNTPTpytHK9txrsPCvaEnc3PoN9ZVWDDcSnFSZZonMue">CNTPTp…nMue</span> · detected 2026-12-04</p>
+</article>
+<article class="story">
+<h3>ANSEM / USDC <span class="kicker">Family FAM-001</span></h3>
+<p>Born 2026-07-04 on raydium-clmm, this pool peaked at <strong>$69,278.39</strong> in daily volume on 2026-09-13, then went quiet: dead since <strong>2026-11-25</strong> — 10 days ago — after 10 consecutive days under $100/day (loudest day $96.86). Its latest reading is $39.02/24h. It rests in family plot FAM-001.</p>
+<p class="addr">Pool <span title="H76FDoKbidtHPk8D6swx9mksaAGHuUxVN9PZPSKNU7b7">H76FDo…U7b7</span> · detected 2026-12-04</p>
+</article>
+
+
+<div class="verdict">
+<h3 style="margin-top:0">Resurrections: none yet — and the bar is the point</h3>
+<p>No resurrection has been proven as of today. A resurrection is only recorded when a pool dead for ≥ 5 consecutive days (daily volume &lt; $100) trades ≥ $5,000 again in a day, or the same pattern shows in patrol snapshots. The closest grave, Bonk / JUP, currently reads $61.27/24h — loud, but still 39 points under the $100 floor, let alone the $5,000 revival bar.</p>
+</div>
+
+<h2>The family plot</h2>
+<p>Genealogy links three of the seven graves into <strong>family FAM-001</strong>: three ANSEM pools sharing one base token, born within a single week (2026-06-27 → 2026-07-04) across orca and raydium-clmm, with link scores of 9.0, 7.5 and 7.0. Elsewhere in the archive, 1 pool shares the family's base token and 1 more shares only its symbol — counted in the analysis, flagged nowhere.</p>
+</main>
+
+<aside>
+<div class="box">
+<h3>The grounds in numbers</h3>
+<div class="statline"><span>Pools archived</span><b>4,849</b></div>
+<div class="statline"><span>Snapshots stored</span><b>6,517</b></div>
+<div class="statline"><span>Active pools</span><b>3,434</b></div>
+<div class="statline"><span>Fading pools</span><b>1,415</b></div>
+<div class="statline"><span>Confirmed deaths</span><b>7</b></div>
+<div class="statline"><span>Resurrections</span><b>0</b></div>
+<div class="statline"><span>Candidates checked</span><b>180 / 968</b></div>
+<div class="statline"><span>Candidates remaining</span><b>788</b></div>
+</div>
+
+<div class="box">
+<h3>Resurrection watch</h3>
+<p style="font-size:.9rem;margin:.2rem 0 .6rem">Closest fading pools to the $100/day floor — none above it yet:</p>
+<ul><li><strong>OST / SOL</strong> (pump-fun) — $99.53/24h, 99.5% of the floor</li><li><strong>Kibo / SOL</strong> (pump-fun) — $99.38/24h, 99.4% of the floor</li><li><strong>TENOR / SOL</strong> (pump-fun) — $98.92/24h, 98.9% of the floor</li><li><strong>DERPY / SOL</strong> (pump-fun) — $98.89/24h, 98.9% of the floor</li><li><strong>CLOWNFLARE / WBTC</strong> (pump-fun) — $98.89/24h, 98.9% of the floor</li></ul>
+</div>
+
+<div class="box">
+<h3>Analysis desk</h3>
+<ul><li>Of the 7 confirmed deaths, the fullest peak-volume band is $10,000–$100,000 (4 cases); the &gt;$100,000 band died fastest (median 129 days from birth).</li><li>The dead share a fast birth-window peak: median day 18 from birth (n=7) — the clearest shared early trait the archive can measure so far.</li><li>Median lifespan of a confirmed death: 146 days from birth to death (range 112–765); median 82 days from birth to peak.</li><li>Family FAM-001 (three ANSEM pools) recurs in the archive: 1 non-case pool shares its base token, 1 more shares only the symbol — counted, not flagged.</li><li>Resurrection watch: no quiet pool is back above the $100.00/day death floor yet; the closest is OST / SOL at $99.53/24h.</li></ul>
+</div>
+</aside>
+</div>
+
+<footer>
+<p><strong>Data sources:</strong> the project's local archive (SQLite), read 2026-12-05T01:15:10Z (2026-12-05 08:15 WIB). The archive is filled by the patrol (poller.py, every 30 min; latest run 2026-12-05T00:55:20Z, status ok) and the detector (detect.py; latest classification computed 2026-12-05T01:10:30Z). Per-case figures come from the evidence stored with each case, sourced from the CoinGecko onchain daily OHLCV endpoint for that pool. Watch figures are the last stored readings, not live calls. This page is a static draft generated 2026-12-05 08:15 WIB.</p>
+<p>Data: CoinGecko API (onchain, Solana) — https://www.coingecko.com</p>
+</footer>
+</div>
+</body>
+</html>

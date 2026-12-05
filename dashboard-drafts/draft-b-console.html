@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Graveyard Shift — Data Console</title>
+<style>
+* { box-sizing: border-box; }
+body { margin:0; background:#f4f6f4; color:#1c2420; font-family:-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif; line-height:1.5; }
+.wrap { max-width:1120px; margin:0 auto; padding:28px 20px 10px; }
+header { display:flex; justify-content:space-between; align-items:baseline; gap:16px; flex-wrap:wrap; border-bottom:2px solid #1e7d46; padding-bottom:12px; }
+header h1 { margin:0; font-size:1.7rem; }
+header h1 span { color:#1e7d46; }
+.sub { color:#5a6a60; margin:.3rem 0 0; }
+.badge { background:#e7f2ea; color:#14532d; border:1px solid #bcd8c4; border-radius:999px; padding:4px 12px; font-size:.8rem; white-space:nowrap; }
+section { margin-top:30px; }
+h2 { font-size:1.12rem; margin:0 0 12px; color:#14532d; }
+.tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; }
+.tile { background:#fff; border:1px solid #dde3dd; border-radius:8px; padding:14px 16px; }
+.tile-num { font-size:1.35rem; font-weight:700; }
+.tile-label { color:#1e7d46; font-size:.78rem; text-transform:uppercase; letter-spacing:.08em; margin-top:2px; }
+.tile-sub { color:#5a6a60; font-size:.82rem; margin-top:4px; }
+table { width:100%; border-collapse:collapse; background:#fff; border:1px solid #dde3dd; border-radius:8px; overflow:hidden; font-size:.9rem; }
+th { text-align:left; background:#eef3ee; color:#33413a; padding:9px 10px; border-bottom:1px solid #dde3dd; white-space:nowrap; }
+th.sortable::after { content:" \2195"; color:#8aa392; }
+td { padding:8px 10px; border-bottom:1px solid #edf0ed; vertical-align:top; }
+tr:last-child td { border-bottom:none; }
+td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.mono { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:.78rem; }
+.dim { color:#7a8a80; }
+.bar { background:#e6ece6; border-radius:4px; height:10px; min-width:110px; }
+.fill { background:#1e7d46; height:10px; border-radius:4px; }
+.note { color:#5a6a60; font-size:.88rem; }
+.card { background:#fff; border:1px solid #dde3dd; border-radius:8px; padding:16px 18px; }
+.card p { margin:.35rem 0; }
+ul.headlines { margin:0; padding-left:1.1rem; }
+ul.headlines li { margin-bottom:.45rem; }
+footer { margin-top:40px; border-top:1px solid #dde3dd; padding:14px 0 28px; color:#5a6a60; font-size:.83rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<div>
+<h1>Graveyard <span>Shift</span> — Data Console</h1>
+<p class="sub">Autonomous patrol of Solana liquidity pools: deaths proven from CoinGecko data, family ties investigated, graves watched for resurrection.</p>
+</div>
+<div class="badge">PATROL → INVESTIGASI → REPORT → ANALISIS</div>
+</header>
+
+<section>
+<h2>Archive status</h2>
+<div class="tiles"><div class="tile "><div class="tile-num">4,849</div><div class="tile-label">Pools archived</div><div class="tile-sub">Solana pools under patrol</div></div><div class="tile "><div class="tile-num">6,517</div><div class="tile-label">Snapshots stored</div><div class="tile-sub">patrol readings in the archive</div></div><div class="tile "><div class="tile-num">180 / 968</div><div class="tile-label">Candidates checked</div><div class="tile-sub">788 history candidates remaining</div></div><div class="tile "><div class="tile-num">7 deaths · 0 resurrections</div><div class="tile-label">Confirmed cases</div><div class="tile-sub">proven from CoinGecko daily OHLCV</div></div><div class="tile "><div class="tile-num">3,434 active · 1,415 fading</div><div class="tile-label">Archive states</div><div class="tile-sub">latest detector classification</div></div></div>
+</section>
+
+<section>
+<h2>Confirmed death cases (7)</h2>
+<table>
+<thead><tr><th class="sortable">Pool</th><th class="sortable">DEX</th><th class="sortable">Born</th><th class="sortable num">Peak daily vol</th><th class="sortable">Peak day</th><th class="sortable">Dead since</th><th class="sortable num">Days dead</th><th class="num">Quiet max /day</th><th class="num">Now /24h</th></tr></thead>
+<tbody><tr><td><strong>Circuit / USELESS</strong><br><span class="mono dim" title="5L2ieYyXPvKe6spdQBahN2Tz7tJD3G89gnQQfPi8PYo3">5L2ieY…PYo3</span></td><td>meteora-damm-v2</td><td>2025-08-11</td><td class="num">$6,652.09</td><td>2026-09-09</td><td>2026-09-23</td><td class="num">73</td><td class="num">$64.53</td><td class="num">$2.80</td></tr>
+<tr><td><strong>ANSEM / SOL</strong> · FAM-001<br><span class="mono dim" title="FXyy7qDb75QxxnsnKpdSD2qaQSSm8CbYT3hEzMt7UBw5">FXyy7q…UBw5</span></td><td>orca</td><td>2026-06-27</td><td class="num">$34,727.13</td><td>2026-09-25</td><td>2026-11-12</td><td class="num">23</td><td class="num">$51.98</td><td class="num">$8.99</td></tr>
+<tr><td><strong>TROLL / Buttcoin</strong><br><span class="mono dim" title="4a4ezm87XokSjc4BCHxtxcDoCKhx4T3WYRTbGhx6Fs3j">4a4ezm…Fs3j</span></td><td>meteora</td><td>2026-06-06</td><td class="num">$41,245.17</td><td>2026-08-27</td><td>2026-11-20</td><td class="num">15</td><td class="num">$95.84</td><td class="num">$0.00</td></tr>
+<tr><td><strong>Bonk / JUP</strong><br><span class="mono dim" title="4UcZrPsyYVaY4Rt4ebCPwEyxn1VAhw5nXhF3e3PGCB4v">4UcZrP…CB4v</span></td><td>meteora</td><td>2024-10-17</td><td class="num">$40,155.90</td><td>2026-08-27</td><td>2026-11-21</td><td class="num">14</td><td class="num">$89.04</td><td class="num">$61.27</td></tr>
+<tr><td><strong>CATE / SOL</strong><br><span class="mono dim" title="F6CaaoVsJZSZxCNtfaSwLuraDtjmqQew1xQ6NaTZYxBM">F6Caao…YxBM</span></td><td>meteora</td><td>2026-08-04</td><td class="num">$142,122.97</td><td>2026-08-23</td><td>2026-11-24</td><td class="num">11</td><td class="num">$83.09</td><td class="num">$5.65</td></tr>
+<tr><td><strong>ANSEM / SOL</strong> · FAM-001<br><span class="mono dim" title="CNTPTpytHK9txrsPCvaEnc3PoN9ZVWDDcSnFSZZonMue">CNTPTp…nMue</span></td><td>orca</td><td>2026-07-02</td><td class="num">$399,707.76</td><td>2026-08-28</td><td>2026-11-25</td><td class="num">10</td><td class="num">$30.99</td><td class="num">$16.86</td></tr>
+<tr><td><strong>ANSEM / USDC</strong> · FAM-001<br><span class="mono dim" title="H76FDoKbidtHPk8D6swx9mksaAGHuUxVN9PZPSKNU7b7">H76FDo…U7b7</span></td><td>raydium-clmm</td><td>2026-07-04</td><td class="num">$69,278.39</td><td>2026-09-13</td><td>2026-11-25</td><td class="num">10</td><td class="num">$96.86</td><td class="num">$39.02</td></tr>
+</tbody>
+</table>
+<p class="note">A death is recorded only after a pool that once traded ≥ $5,000/day spends ≥ 5 consecutive days under $100/day in CoinGecko daily OHLCV. “Quiet max” is the loudest day inside the death stretch; “Now /24h” is the last stored reading.</p>
+</section>
+
+<section>
+<h2>Family FAM-001</h2>
+<div class="card">
+<p><strong>3 cases, one base token (ANSEM).</strong> Members: case 3 — ANSEM / SOL (orca, peak $34,727.13), case 4 — ANSEM / SOL (orca, peak $399,707.76), case 6 — ANSEM / USDC (raydium-clmm, peak $69,278.39). Born 2026-06-27 → 2026-07-04; genealogy link scores 9.0 / 7.5 / 7.0 (same base token, births close together, same name style).</p>
+<p>Archive recurrence: 1 non-case pool shares the family base token; 1 more shares only the symbol. Counts only — no per-pool flag without a strong match.</p>
+</div>
+</section>
+
+<section>
+<h2>Resurrection watch</h2>
+<table>
+<thead><tr><th class="sortable">Pool</th><th>DEX</th><th>State</th><th class="sortable num">Latest /24h</th><th class="num">% of $100 floor</th><th>Distance to floor</th></tr></thead>
+<tbody><tr><td><strong>OST / SOL</strong><br><span class="mono dim" title="5G1pwfoinRrhobyQBzY1mQmJaxDCfK6ehNZ9NXywu7HD">5G1pwf…u7HD</span></td><td>pump-fun</td><td>fading</td><td class="num">$99.53</td><td class="num">99.5%</td><td><div class="bar"><div class="fill" style="width:100%"></div></div></td></tr>
+<tr><td><strong>Kibo / SOL</strong><br><span class="mono dim" title="CXRyK1qpByWkQtbSAtHGjTXgiH5LndKw7HFMpUu1ZGqw">CXRyK1…ZGqw</span></td><td>pump-fun</td><td>fading</td><td class="num">$99.38</td><td class="num">99.4%</td><td><div class="bar"><div class="fill" style="width:99%"></div></div></td></tr>
+<tr><td><strong>TENOR / SOL</strong><br><span class="mono dim" title="DZcCaJ2p33wtQ9ta3e4qkkcjoaHVLswgDYR8XrSNgkEX">DZcCaJ…gkEX</span></td><td>pump-fun</td><td>fading</td><td class="num">$98.92</td><td class="num">98.9%</td><td><div class="bar"><div class="fill" style="width:99%"></div></div></td></tr>
+<tr><td><strong>DERPY / SOL</strong><br><span class="mono dim" title="BUxCPVbCE13A15mfxdohBAy6iTgdiJ5igVbqRMGNdvcq">BUxCPV…dvcq</span></td><td>pump-fun</td><td>fading</td><td class="num">$98.89</td><td class="num">98.9%</td><td><div class="bar"><div class="fill" style="width:99%"></div></div></td></tr>
+<tr><td><strong>CLOWNFLARE / WBTC</strong><br><span class="mono dim" title="92wEURjDekGhcAA2b5EbkmLrh4XtCx284jgtKDH9bqZ6">92wEUR…bqZ6</span></td><td>pump-fun</td><td>fading</td><td class="num">$98.89</td><td class="num">98.9%</td><td><div class="bar"><div class="fill" style="width:99%"></div></div></td></tr>
+<tr><td><strong>EVIL / SOL</strong><br><span class="mono dim" title="DUq4HFgbrW53sarU6uuU9VBihpHc3RE3WhMjNXPndeSZ">DUq4HF…deSZ</span></td><td>pump-fun</td><td>fading</td><td class="num">$98.24</td><td class="num">98.2%</td><td><div class="bar"><div class="fill" style="width:98%"></div></div></td></tr>
+</tbody>
+</table>
+<p class="note">No pool is above the $100.00/day floor yet, so no resurrection has been recorded. Among confirmed death cases, the loudest is Bonk / JUP at $61.27/24h (61% of the floor); TROLL / Buttcoin is silent at $0.00/24h.</p>
+</section>
+
+<section>
+<h2>Latest analysis headlines (2026-12-05)</h2>
+<div class="card"><ul class="headlines"><li>Of the 7 confirmed deaths, the fullest peak-volume band is $10,000–$100,000 (4 cases); the &gt;$100,000 band died fastest (median 129 days from birth).</li><li>The dead share a fast birth-window peak: median day 18 from birth (n=7) — the clearest shared early trait the archive can measure so far.</li><li>Median lifespan of a confirmed death: 146 days from birth to death (range 112–765); median 82 days from birth to peak.</li><li>Family FAM-001 (three ANSEM pools) recurs in the archive: 1 non-case pool shares its base token, 1 more shares only the symbol — counted, not flagged.</li><li>Resurrection watch: no quiet pool is back above the $100.00/day death floor yet; the closest is OST / SOL at $99.53/24h.</li></ul></div>
+</section>
+
+<footer>
+<p><strong>Data sources:</strong> the project's local archive (SQLite), read 2026-12-05T01:15:10Z (2026-12-05 08:15 WIB). The archive is filled by the patrol (poller.py, every 30 min; latest run 2026-12-05T00:55:20Z, status ok) and the detector (detect.py; latest classification computed 2026-12-05T01:10:30Z). Per-case figures come from the evidence stored with each case, sourced from the CoinGecko onchain daily OHLCV endpoint for that pool. Watch figures are the last stored readings, not live calls. This page is a static draft generated 2026-12-05 08:15 WIB.</p>
+<p>Data: CoinGecko API (onchain, Solana) — https://www.coingecko.com</p>
+</footer>
+</div>
+</body>
+</html>

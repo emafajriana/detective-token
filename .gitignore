@@ -1,3 +1,10 @@
 .env
 data/*.db
+data/*.db-wal
+data/*.db-shm
 __pycache__/
+# Generated live-data artifacts (rebuilt from the local DB by the tools)
+cases/
+briefs/
+analyses/
+dashboard.html
