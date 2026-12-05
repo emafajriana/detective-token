@@ -365,21 +365,56 @@ def gather(conn, now_utc):
 
     # Resurrection watch: classified quiet pools closest to the
     # floor (last stored readings), plus the loudest grave.
+    # Step 19: each watch entry also carries everything its detail
+    # panel prints — identity, mint, reserve, quiet-since, the
+    # detector thresholds from its own evidence row, and the
+    # pool's stored patrol snapshot series (the chart's only data;
+    # most pools hold a single reading, which the panel says
+    # plainly instead of drawing a chart).
     g["watch"] = []
     try:
-        for addr, state, vol in conn.execute(
-                "SELECT pool_address, state, latest_volume_usd"
-                " FROM pool_states WHERE state IN ('fading', 'dead')"
-                " AND latest_volume_usd IS NOT NULL"
-                " ORDER BY latest_volume_usd DESC LIMIT ?",
+        for row in conn.execute(
+                "SELECT ps.pool_address, ps.state,"
+                " ps.latest_volume_usd, ps.latest_reserve_usd,"
+                " ps.state_since, ps.peak_volume_usd,"
+                " ps.evidence_json, p.name, p.dex_id,"
+                " p.base_token, p.pool_created_at"
+                " FROM pool_states ps"
+                " LEFT JOIN pools p ON p.address = ps.pool_address"
+                " WHERE ps.state IN ('fading', 'dead')"
+                " AND ps.latest_volume_usd IS NOT NULL"
+                " ORDER BY ps.latest_volume_usd DESC LIMIT ?",
                 (WATCH_LIMIT,)):
-            ident = conn.execute(
-                "SELECT name, dex_id FROM pools WHERE address = ?",
-                (addr,)).fetchone()
+            (addr, state, vol, reserve, state_since, peak_vol,
+             ev_json, pname, dex_id, mint, created) = row
+            try:
+                thresholds = (json.loads(ev_json or "{}")
+                              .get("thresholds") or {})
+            except ValueError:
+                thresholds = {}
+            series = []
+            readings = 0
+            for ts, svol in conn.execute(
+                    "SELECT snapshot_at, volume_usd_h24"
+                    " FROM snapshots WHERE pool_address = ?"
+                    " ORDER BY snapshot_at, id", (addr,)):
+                readings += 1
+                if svol is not None:
+                    series.append((ts, float(svol)))
             g["watch"].append({
-                "name": ident[0] if ident and ident[0] else addr,
-                "dex_id": ident[1] if ident else None,
-                "state": state, "volume": vol})
+                "pool_address": addr,
+                "name": pname if pname else addr,
+                "dex_id": dex_id,
+                "mint": mint,
+                "created": created,
+                "state": state, "volume": vol,
+                "reserve": reserve,
+                "state_since": state_since,
+                "quiet_label": quiet_label(state_since, gen_dt),
+                "peak_volume": peak_vol,
+                "thresholds": thresholds,
+                "series": series,
+                "readings": readings})
     except sqlite3.OperationalError:
         pass
     case_vols = [c for c in g["deaths"]
@@ -576,6 +611,9 @@ h2 { color:#cfe3b8; font-size:1.25rem; border-bottom:1px solid #263325; padding-
 .scorecell { background:#141b12; border:1px solid #263325; border-radius:5px; padding:1px 7px; font-size:.78rem; color:#9aa78d; font-variant-numeric:tabular-nums; }
 .watch { list-style:none; margin:14px 0 0; padding:0; }
 .watch li { display:flex; justify-content:space-between; gap:12px; padding:9px 12px; border:1px solid #263325; border-radius:8px; margin-bottom:8px; background:#10150f; flex-wrap:wrap; }
+.watch li.clickable { cursor:pointer; }
+.watch li.clickable:hover, .watch li.clickable:focus { border-color:#8fbf6f; outline:none; }
+.whint { color:#8fbf6f; font-size:.78rem; letter-spacing:.06em; }
 .wvol { color:#cfe3b8; font-variant-numeric:tabular-nums; }
 .headlines { color:#b9bfa9; }
 .headlines li { margin-bottom:.5rem; }
@@ -1294,6 +1332,235 @@ def detail_panel(case, g):
         f"</div>")
 
 
+# ---------------------------------------------------------------------------
+# Step 19: resurrection-watch detail panels. A watch row opens the
+# same overlay as a grave card (openDetail('watch-<n>')), with the
+# pool's identity, its last stored readings, why the detector is
+# watching it, and a chart drawn ONLY from the patrol snapshots
+# actually stored for that pool — never interpolated. Most pools
+# hold a single reading (the patrol sees each new pool briefly),
+# so the panel usually shows the stats with a plain note that a
+# chart needs at least two readings; the chart appears on its own
+# once the patrol stores more.
+
+def quiet_label(state_since, gen_dt):
+    """Span from state_since to generation time in plain words
+    ('under an hour', 'about 5 hours', 'about 3 days'); None when
+    either timestamp is missing or the span is negative."""
+    since = parse_ts(state_since)
+    if since is None or gen_dt is None:
+        return None
+    hours = (gen_dt - since).total_seconds() / 3600.0
+    if hours < 0:
+        return None
+    if hours < 1:
+        return "under an hour"
+    if hours < 24:
+        return f"about {hours:.0f} hours"
+    days = hours / 24.0
+    if days < 2:
+        return "about a day"
+    return f"about {days:.0f} days"
+
+
+def svg_watch_chart(w):
+    """Patrol-snapshot chart as inline SVG: 24h volume at each
+    stored snapshot for this watch pool, in time order, with the
+    death floor dashed in. Linear scale, like the case charts.
+    Returns '' when fewer than two stored volume readings exist —
+    the caller prints the too-few-readings note instead."""
+    pts = w.get("series") or []
+    if len(pts) < 2:
+        return ""
+    W, H = 560, 190
+    PL, PR, PT, PB = 8, 8, 20, 22
+    dates = [parse_ts(ts) for ts, _ in pts]
+    if any(d is None for d in dates):
+        return ""
+    t0, t1 = dates[0], dates[-1]
+    span = max((t1 - t0).total_seconds(), 60.0)
+    vmax = max(v for _, v in pts) * 1.12 or 1.0
+    floor = QUIET_DAY_USD
+
+    def X(dt):
+        return PL + (W - PL - PR) * ((dt - t0).total_seconds() / span)
+
+    def Y(v):
+        return PT + (H - PT - PB) * (1 - v / vmax)
+
+    def stamp(ts):
+        return ts[:16].replace("T", " ")
+
+    parts = [f'<svg viewBox="0 0 {W} {H}" '
+             f'xmlns="http://www.w3.org/2000/svg" role="img">']
+    if 0 < floor < vmax:
+        fy = Y(floor)
+        parts.append(
+            f'<line x1="{PL}" y1="{fy:.1f}" x2="{W - PR}" '
+            f'y2="{fy:.1f}" stroke="#57763c" stroke-width="1" '
+            f'stroke-dasharray="5 4"/>'
+            f'<text x="{W - PR}" y="{fy - 4:.1f}" fill="#7d8b6d" '
+            f'font-size="9" text-anchor="end">death floor '
+            f'{esc(money(floor))}/day</text>')
+    coords = " ".join(f"{X(dt):.1f},{Y(v):.1f}"
+                      for dt, (_, v) in zip(dates, pts))
+    parts.append(f'<polyline points="{coords}" fill="none" '
+                 f'stroke="#8fbf6f" stroke-width="2"/>')
+    # Dots: every reading when there are few, otherwise first,
+    # last and the peak — the line itself always uses all points.
+    if len(pts) <= 40:
+        dot_idx = set(range(len(pts)))
+    else:
+        peak_i = max(range(len(pts)), key=lambda i: pts[i][1])
+        dot_idx = {0, len(pts) - 1, peak_i}
+    for i in sorted(dot_idx):
+        dt, (ts, v) = dates[i], pts[i]
+        x, y = X(dt), Y(v)
+        parts.append(
+            f'<circle cx="{x:.1f}" cy="{y:.1f}" r="3.5" '
+            f'fill="#cfe3b8"/>')
+        if i in (0, len(pts) - 1) or v == max(
+                vv for _, vv in pts):
+            parts.append(
+                f'<text x="{x:.1f}" y="{y - 8:.1f}" '
+                f'fill="#d9dcc9" font-size="10" '
+                f'text-anchor="middle">{esc(money(v))}</text>')
+    parts.append(
+        f'<text x="{PL}" y="{H - 6}" fill="#7d8b6d" font-size="9">'
+        f'{esc(stamp(pts[0][0]))}</text>'
+        f'<text x="{W - PR}" y="{H - 6}" fill="#7d8b6d" '
+        f'font-size="9" text-anchor="end">'
+        f'{esc(stamp(pts[-1][0]))}</text>')
+    parts.append("</svg>")
+    return (f'<div class="chartbox">{"".join(parts)}'
+            f'<p class="chartcap">24h volume at each patrol '
+            f'snapshot — {len(pts)} stored readings, '
+            f'{esc(stamp(pts[0][0]))} to {esc(stamp(pts[-1][0]))} '
+            f'UTC. Drawn only from readings the patrol actually '
+            f'stored; nothing is filled in between them.</p></div>')
+
+
+def watch_panel(w, idx):
+    """One resurrection-watch detail panel, in the step-17
+    overlay. The pair name is the only identifier shown; the
+    panel id (detail-watch-<idx>) is internal wiring."""
+    state_badge = ('<span class="badge b-dead">dead</span>'
+                   if w["state"] == "dead"
+                   else '<span class="badge b-fading">fading</span>')
+
+    def addr_row(label, address):
+        if not address:
+            return (f"<dt>{esc(label)}</dt>"
+                    f'<dd><span class="dim">not resolved</span></dd>')
+        return (f"<dt>{esc(label)}</dt><dd>"
+                f'<span class="addrrow">{esc(address)}</span>'
+                f'<button class="copybtn" data-copy="'
+                f'{esc(address)}" onclick="copyText(this)">copy'
+                f"</button></dd>")
+
+    rows = []
+    if w["dex_id"]:
+        rows.append(("Venue", esc(w["dex_id"])))
+    rows.append(("Pool created", esc(day(w["created"]))))
+    latest = f'{money(w["volume"])}/24h volume'
+    if w["reserve"] is not None:
+        latest += f' · {money(w["reserve"])} pool reserve'
+    rows.append(("Latest reading", latest))
+    if w["peak_volume"] is not None:
+        rows.append(("Highest reading we stored",
+                     f'{money(w["peak_volume"])}/24h'))
+    if w["state_since"]:
+        quiet = esc(day(w["state_since"]))
+        if w["quiet_label"]:
+            quiet += f' · {esc(w["quiet_label"])} now'
+        rows.append(("Quiet since", quiet))
+    rows.append(("Patrol readings stored",
+                 f'{w["readings"]:,}'))
+    dl = "".join(f"<dt>{esc(k)}</dt><dd>{v}</dd>" for k, v in rows)
+
+    th = w["thresholds"] or {}
+    need_n = th.get("dead_min_consec_snapshots") or 4
+    need_min = th.get("dead_min_span_min") or 90
+    dead_reserve = th.get("dead_max_reserve_usd") or 1000
+    pct = 100.0 * w["volume"] / QUIET_DAY_USD
+    if w["state"] == "dead":
+        why = (
+            f"The detector has already classified this pool dead "
+            f"from its own patrol readings — quiet readings in a "
+            f"row, spanning at least {need_min:.0f} minutes, with "
+            f"the pool reserve under {money(dead_reserve)}. It is "
+            f"not one of the confirmed records above (those come "
+            f"from the long-history check), and it stays on the "
+            f"watch for one reason: a dead pool that starts "
+            f"trading again is exactly a resurrection. Its latest "
+            f"reading is {money(w['volume'])}/24h — {pct:.0f}% of "
+            f"the {money(QUIET_DAY_USD)}/day line.")
+    else:
+        why = (
+            f"The detector calls a pool fading when its trading "
+            f"has gone quiet but death is not proven yet. This "
+            f"watch lists the quiet pools closest to the "
+            f"{money(QUIET_DAY_USD)}/day line: under that line a "
+            f"pool counts as quiet, and it is only called dead "
+            f"after at least {need_n:.0f} quiet patrol readings "
+            f"in a row spanning {need_min:.0f} minutes or more, "
+            f"with its pool reserve under {money(dead_reserve)}. "
+            f"{w['name']} last read {money(w['volume'])}/24h — "
+            f"{pct:.0f}% of the line — so it sits near the top of "
+            f"the watch: climb back above the line and hold, and "
+            f"it becomes a resurrection candidate; stay quiet "
+            f"across enough readings, and it becomes a grave.")
+
+    series = w["series"]
+    if len(series) >= 2:
+        earlier = [v for _, v in series[:-1]]
+        base = sum(earlier) / len(earlier)
+        last_v = series[-1][1]
+        if base > 0:
+            change = 100.0 * (last_v - base) / base
+            trend = (f"Latest reading {money(last_v)}/24h against "
+                     f"a {money(base)}/24h average over the "
+                     f"{len(earlier)} earlier readings — "
+                     f"{'up' if change >= 0 else 'down'} "
+                     f"{abs(change):.0f}%.")
+        else:
+            trend = (f"The earlier readings averaged "
+                     f"{money(base)}/24h; the latest is "
+                     f"{money(last_v)}/24h.")
+    elif w["readings"]:
+        trend = ("Only one patrol reading is stored for this pool "
+                 "so far, so there is no trend to show yet.")
+    else:
+        trend = ("No patrol reading is stored for this pool yet, "
+                 "so there is no trend to show.")
+    chart = svg_watch_chart(w)
+    if not chart:
+        chart = ('<p class="chartcap">No chart yet — the patrol '
+                 'has stored only '
+                 f'{w["readings"]} reading'
+                 f'{"s" if w["readings"] != 1 else ""} for this '
+                 'pool, and a chart needs at least two. One will '
+                 'appear here on its own once more readings '
+                 'land.</p>')
+    return (
+        f'<div class="detail-panel" id="detail-watch-{idx}" '
+        f'hidden>\n'
+        f'<button class="detail-close" '
+        f'onclick="closeDetail()">✕ close</button>\n'
+        f'<div class="rip" style="color:#7d8b6d;letter-spacing:.35em;'
+        f'font-size:.75rem">ON THE WATCH</div>\n'
+        f'<h3>{esc(w["name"])} {state_badge}</h3>\n'
+        f"<dl>\n"
+        f'{addr_row("Token mint (CA)", w["mint"])}\n'
+        f'{addr_row("Pool address", w["pool_address"])}\n'
+        f"{dl}\n</dl>\n"
+        f'<p style="color:#b9bfa9;line-height:1.55">'
+        f'{esc(why)}</p>\n'
+        f"{chart}\n"
+        f'<dl>\n<dt>Recent trend</dt><dd>{esc(trend)}</dd>\n'
+        f"</dl>\n"
+        f"</div>")
+
 
 # ---------------------------------------------------------------------------
 # Step 18: plain-language family plots. Everything below is derived
@@ -1910,18 +2177,27 @@ def render(g):
                   f'{grave["name"]} at '
                   f'{money(grave["latest_volume"])}/24h '
                   f'({pct:.0f}% of the floor).')
+    if g["watch"]:
+        intro += (" Tap any pool below to open its full record — "
+                  "and its patrol chart, once the patrol has stored "
+                  "enough readings to draw one.")
     L.append(f'<p style="color:#b9bfa9">{esc(intro)}</p>')
     if g["watch"]:
         items = []
-        for w in g["watch"]:
+        for i, w in enumerate(g["watch"]):
             pct = 100.0 * w["volume"] / QUIET_DAY_USD
             venue = (f' <span class="dim">({esc(w["dex_id"])})</span>'
                      if w["dex_id"] else "")
             items.append(
-                f'<li><span class="wname">{esc(w["name"])}</span>'
+                f'<li class="clickable" role="button" tabindex="0"'
+                f' onclick="openDetail(\'watch-{i}\')"'
+                f' onkeydown="if(event.key===\'Enter\')'
+                f'openDetail(\'watch-{i}\')">'
+                f'<span class="wname">{esc(w["name"])}</span>'
                 f'{venue}<span class="wvol">'
                 f'{money(w["volume"])}/24h · {pct:.1f}% of the '
-                f'floor</span></li>')
+                f'floor</span>'
+                f'<span class="whint">details + chart ›</span></li>')
         L.append(f'<ul class="watch">{"".join(items)}</ul>')
     else:
         L.append('<p style="color:#b9bfa9">No stored volume reading '
@@ -1959,8 +2235,13 @@ def render(g):
         f"<code>python3 dashboard.py once</code>.</p>")
     L.append(f"<p>{esc(ATTRIBUTION)}</p>")
     L.append("</footer>")
-    # ---- Case detail overlay (step 17) -------------------------
+    # ---- Detail overlay (step 17 cases, step 19 watch) ---------
     panels = "\n".join(detail_panel(c, g) for c in g["cases"])
+    watch_panels = "\n".join(
+        watch_panel(w, i) for i, w in enumerate(g["watch"]))
+    if watch_panels:
+        panels = f"{panels}\n{watch_panels}" if panels \
+            else watch_panels
     L.append(f'<div id="detail-overlay" hidden>\n{panels}\n</div>')
     L.append("</div>")
     pools_json = json.dumps(
