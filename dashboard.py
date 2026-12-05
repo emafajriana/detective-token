@@ -44,6 +44,15 @@ token with a clean creator gets a neutral note that explicitly
 says the clean record is NOT a safety guarantee. Searched tokens
 are never written into the archive — the lookup is read-only.
 
+Step 16 adds an "Early warning" section: poolcreators.py resolves
+the creator wallets of the pools the detector currently calls
+FADING (the pre-death population), and the section reports how
+many are resolved, how many are FLAGGED (their token or pool
+creator already created a confirmed death case — the blacklist
+filter, aimed forward), and how many WATCHLIST devs stand behind
+three or more fading tokens without being blacklisted. Fading is
+not dead and a watchlist is not a blacklist; the copy says so.
+
 Usage:
   python3 dashboard.py once
 
@@ -320,6 +329,83 @@ def gather(conn, now_utc):
     g["watch_max"] = max(watched) if watched else None
     g["watch_any_above_floor"] = any(
         v >= QUIET_DAY_USD for v in watched)
+
+    # ---- Early warning (step 16) ------------------------------
+    # poolcreators.py resolves creators for the fading pools; a
+    # fading pool is FLAGGED when its token or pool creator is
+    # already tied to a confirmed case (blacklist table or
+    # case_creators). Watchlist devs: non-blacklisted wallets
+    # behind >= 3 distinct fading mints. Same definitions as
+    # poolcreators.build_early_warning. Guarded like the other
+    # optional tables: absent on a DB poolcreators has not
+    # visited yet.
+    g["early"] = None
+    try:
+        death_wallets = {}
+        for wallet, case_ids_json in conn.execute(
+                "SELECT wallet, case_ids FROM blacklist"):
+            entry = death_wallets.setdefault(
+                wallet, {"in": set(), "case_ids": set()})
+            entry["in"].add("blacklist")
+            try:
+                entry["case_ids"].update(
+                    int(c) for c in json.loads(case_ids_json))
+            except ValueError:
+                pass
+        for case_id, tok_w, pool_w in conn.execute(
+                "SELECT case_id, token_creator, pool_creator"
+                " FROM case_creators"):
+            for wallet in (tok_w, pool_w):
+                if not wallet:
+                    continue
+                entry = death_wallets.setdefault(
+                    wallet, {"in": set(), "case_ids": set()})
+                entry["in"].add("case_creators")
+                entry["case_ids"].add(int(case_id))
+        blacklist_wallets = {r[0] for r in conn.execute(
+            "SELECT wallet FROM blacklist")}
+        fading_now = {r[0] for r in conn.execute(
+            "SELECT pool_address FROM pool_states"
+            " WHERE state = 'fading'")}
+        case_names = {c["id"]: c["name"] for c in cases}
+        flagged = []
+        by_creator = {}
+        covered = 0
+        for pool_addr, mint, tok_w, pool_w in conn.execute(
+                "SELECT pool_address, token_mint, token_creator,"
+                " pool_creator FROM pool_creators"
+                " ORDER BY pool_address"):
+            if pool_addr not in fading_now:
+                continue
+            covered += 1
+            for wallet in {tok_w, pool_w} - {None}:
+                by_creator.setdefault(wallet, set()).add(mint)
+            ident = conn.execute(
+                "SELECT name, base_symbol FROM pools"
+                " WHERE address = ?", (pool_addr,)).fetchone()
+            for wallet, role in ((tok_w, "token creator"),
+                                 (pool_w, "pool creator")):
+                if not wallet or wallet not in death_wallets:
+                    continue
+                hit = death_wallets[wallet]
+                flagged.append({
+                    "pool_address": pool_addr,
+                    "name": ident[0] if ident else pool_addr,
+                    "symbol": ident[1] if ident else None,
+                    "wallet": wallet, "role": role,
+                    "case_names": [case_names.get(c, f"case {c}")
+                                   for c in
+                                   sorted(hit["case_ids"])],
+                })
+        watchlist = [w for w, mints in by_creator.items()
+                     if w not in blacklist_wallets
+                     and len({m for m in mints if m}) >= 3]
+        g["early"] = {"resolved": covered, "flagged": flagged,
+                      "flagged_pools": len({f["pool_address"]
+                                             for f in flagged}),
+                      "watchlist_devs": len(watchlist)}
+    except sqlite3.OperationalError:
+        pass  # poolcreators.py has not run on this DB yet
 
     # Analysis headlines: the guarded ANALISIS hook, exactly as in
     # brief.py — (filename, markdown bullets) or None.
@@ -988,6 +1074,57 @@ def render(g):
     tiles.append(tile(states_num, "Archive states",
                       "latest detector classification"))
     L.append(f'<div class="tiles">{"".join(tiles)}</div>')
+    L.append("</section>")
+
+    # ---- Early warning (step 16) ---------------------------------
+    L.append("<section>")
+    L.append("<h2>Early warning — devs with a death record</h2>")
+    early = g["early"]
+    if early is None:
+        L.append('<p style="color:#b9bfa9">Creator resolution for '
+                 'the fading pools has not run yet — no early '
+                 'warning data exists for this archive.</p>')
+    else:
+        L.append('<p style="color:#b9bfa9">The detector calls a '
+                 'pool <em>fading</em> when its volume is collapsing '
+                 'but death is not yet proven. We resolve the '
+                 'creator wallet of every fading pool we can and '
+                 'run it through the one filter this project is '
+                 'built on: the blacklist of dev wallets whose '
+                 'deployed tokens already died here. A flagged pool '
+                 'is not a dead pool — it is a fading pool whose '
+                 'developer already has a death record in the '
+                 'archive. Watchlist devs are not blacklisted: '
+                 'their tokens are only fading, three or more of '
+                 'them.</p>')
+        ew_tiles = [
+            tile(f'{early["resolved"]:,}', "Fading pools resolved",
+                 "creator wallets read on-chain for fading pools"),
+            tile(f'{early["flagged_pools"]:,}', "Flagged pools",
+                 "fading pools whose dev already has a death "
+                 "record"),
+            tile(f'{early["watchlist_devs"]:,}', "Watchlist devs",
+                 "wallets behind 3+ fading tokens, not "
+                 "blacklisted"),
+        ]
+        L.append(f'<div class="tiles">{"".join(ew_tiles)}</div>')
+        if early["flagged"]:
+            items = []
+            for f in early["flagged"]:
+                cases_txt = join_and(f["case_names"]) \
+                    if f["case_names"] else "a confirmed case"
+                items.append(
+                    f'<li><span class="wname">'
+                    f'{esc(f["name"])}</span>'
+                    f'<span class="wvol">dev '
+                    f'{esc(short_addr(f["wallet"]))} '
+                    f'({esc(f["role"])}) — already created '
+                    f'{esc(cases_txt)}</span></li>')
+            L.append(f'<ul class="watch">{"".join(items)}</ul>')
+        else:
+            L.append('<p style="color:#b9bfa9">No resolved fading '
+                     'pool is run by a dev with a death record — '
+                     'yet.</p>')
     L.append("</section>")
 
     # ---- The graves ----------------------------------------------
