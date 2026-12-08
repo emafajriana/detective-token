@@ -97,6 +97,15 @@ also changed from time-proportional x positions to equal slots,
 so a sparse series (a pool only days old) no longer pushes its
 newest bar off the right edge of the chart.
 
+Step 27 redesigns the live chart renderer to the approved
+chart draft (Firli, 2026-12-09): closing price (line) and
+volume (bars) move into two stacked panels sharing one date
+axis instead of one overlaid plot; both panels gain compact
+value labels and faint gridlines, and a pointer crosshair
+(mouse + touch, no scroll interference) shows the day's date,
+close and volume in a tooltip. The archived "Death anatomy"
+summary chart in case panels is untouched.
+
 Step 26 ports the approved UI draft's cosmetics (Firli,
 2026-12-09) into this generator: a moonlit graveyard hero —
 a cratered full moon with its glow, stars, low fog, tombstone
@@ -889,9 +898,17 @@ footer .mono { font-size:.78rem; }
 .addrrow { font-family:var(--mono); font-size:.8rem; word-break:break-all; color:#cfd6c2; }
 .copybtn { background:#1d2f16; color:var(--acid); border:1px solid var(--acid-dim); border-radius:7px; padding:2px 10px; margin-left:8px; cursor:pointer; font-family:var(--mono); font-size:.7rem; vertical-align:middle; }
 .copybtn:hover { background:#263d1c; }
-.chartbox { margin-top:14px; background:#0a0f0a; border:1px solid var(--line); border-radius:12px; padding:14px 12px 8px; }
+.chartbox { position:relative; margin-top:14px; background:#0a0f0a; border:1px solid var(--line); border-radius:12px; padding:14px 12px 8px; }
 .chartbox svg { width:100%; height:auto; display:block; }
 .chartcap { color:var(--faint); font-size:.8rem; margin:.45rem 2px .2rem; }
+.chartbox svg.livesvg { touch-action:pan-y; cursor:crosshair; }
+.chartlegend { display:flex; gap:16px; flex-wrap:wrap; font-family:var(--mono); font-size:.72rem; letter-spacing:.06em; color:var(--faint); margin:0 2px 8px; }
+.chartlegend .cl-item { display:inline-flex; align-items:center; }
+.chartlegend .sw-line { display:inline-block; width:20px; border-top:3px solid #f4efdc; border-radius:2px; margin-right:7px; }
+.chartlegend .sw-bar { display:inline-block; width:11px; height:12px; background:#5f9e46; border-radius:1px; margin-right:7px; }
+.charttip { position:absolute; z-index:5; pointer-events:none; background:#1b2115; border:1px solid #46543a; border-radius:8px; padding:8px 11px; font-family:var(--mono); font-size:.74rem; line-height:1.55; color:var(--dim); white-space:nowrap; box-shadow:0 8px 24px rgba(0,0,0,.55); }
+.charttip .d { color:var(--bone); font-weight:700; }
+.charttip b { color:var(--bone); }
 .chartlabel { color:var(--acid); font-family:var(--mono); font-size:.72rem; letter-spacing:.16em; text-transform:uppercase; margin:16px 2px -8px; }
 .famchips { margin-top:6px; display:flex; flex-wrap:wrap; gap:8px; }
 .famchip { background:var(--panel); color:var(--dim); border:1px solid var(--line2); border-radius:999px; padding:6px 14px; cursor:pointer; font-family:var(--mono); font-size:.8rem; }
@@ -1075,6 +1092,55 @@ var ArchiveSearch = (function () {
       "the lookup Worker may need its update deployed, or " +
       "CoinGecko holds no daily series for this pool yet.</p>";
   }
+  // Step 27: the live chart, redesigned to the approved draft
+  // (artifact detective-token-chart-draft, approved by Firli
+  // 2026-12-09). Closing price (line, top) and volume (bars,
+  // bottom) live in two stacked panels sharing one date axis —
+  // never overlaid. Both panels carry compact value labels and
+  // faint gridlines; a pointer crosshair (mouse + touch) shows
+  // the day's date, close and volume in a tooltip.
+  var CH_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
+    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  function fmtDateFull(ts) {
+    var d = new Date(ts * 1000);
+    return d.getUTCDate() + " " + CH_MONTHS[d.getUTCMonth()] +
+      " " + d.getUTCFullYear();
+  }
+  function fmtDateShort(ts) {
+    var d = new Date(ts * 1000);
+    return d.getUTCDate() + " " + CH_MONTHS[d.getUTCMonth()];
+  }
+  function fmtPrice(v) {
+    if (!isFinite(v)) return "—";
+    if (v >= 1) return "$" + v.toFixed(2);
+    var dp = v >= 0.01 ? 4 : v >= 0.0001 ? 6 : 8;
+    var s = v.toFixed(dp);
+    // Trim padding zeros: $0.000150 reads as $0.00015, and a
+    // micro price's axis ticks stay short ($0.000001, not
+    // $0.00000100).
+    s = s.replace(/0+$/, "").replace(/\.$/, "");
+    return "$" + (s === "" ? "0" : s);
+  }
+  function fmtVolC(v) {
+    if (!isFinite(v)) return "—";
+    if (v >= 1e6) {
+      return "$" + (v / 1e6).toFixed(1).replace(/\.0$/, "") + "M";
+    }
+    if (v >= 1e3) return "$" + Math.round(v / 1e3) + "K";
+    return "$" + Math.round(v);
+  }
+  function niceTicks(max, n) {
+    if (!(max > 0)) return [0, 1];
+    var step = Math.pow(10, Math.floor(Math.log10(max / n)));
+    var cand = [1, 2, 2.5, 5, 10], i;
+    for (i = 0; i < cand.length; i++) {
+      if (max / (step * cand[i]) <= n) { step *= cand[i]; break; }
+    }
+    var ticks = [], v;
+    for (v = 0; v < max; v += step) ticks.push(v);
+    ticks.push(v);
+    return ticks;
+  }
   function drawChart(box, series) {
     var rows = (series || []).filter(function (r) {
       return r && isFinite(Number(r[0])) && isFinite(Number(r[5]));
@@ -1082,53 +1148,165 @@ var ArchiveSearch = (function () {
       return [Number(r[0]), Number(r[4]), Number(r[5])];
     }).sort(function (a, b) { return a[0] - b[0]; });
     if (rows.length < 1) { chartUnavailable(box); return; }
-    var W = 560, H = 190, PL = 8, PR = 8, PT = 18, PB = 22;
-    var t0 = rows[0][0], t1 = rows[rows.length - 1][0];
-    var span = Math.max(t1 - t0, 86400);
-    var peakV = 0, peakP = 0;
+    var n = rows.length;
+    var W = 560, GUT = 54, PR = 8, PT = 6;
+    var PH = 112, GAP = 22, VH = 54, XH = 18;
+    var H = PT + PH + GAP + VH + XH;
+    var plotW = W - GUT - PR;
+    var pMax = 0, vMax = 0;
     rows.forEach(function (r) {
-      if (r[2] > peakV) peakV = r[2];
-      if (r[1] > peakP) peakP = r[1];
+      if (r[1] > pMax) pMax = r[1];
+      if (r[2] > vMax) vMax = r[2];
     });
-    var vmax = peakV * 1.12 || 1, pmax = peakP * 1.12 || 1;
-    // Step 25: bars sit in equal slots across the plot width
-    // instead of at time-proportional x positions. With a sparse
-    // series (e.g. 2 days) a time-proportional last bar started
-    // at the right edge and ran off the canvas; slots keep every
-    // bar fully visible at any series length. Rows are already
-    // sorted ascending, so the time order is unchanged.
-    var slotW = (W - PL - PR) / rows.length;
-    // Cap the bar width: a lone day's bar (a young fading pool
-    // may have exactly one daily point on CoinGecko) should not
-    // stretch across the whole plot.
-    var bw = Math.min(Math.max(slotW - 1.5, 1), 120);
-    var parts = ['<svg viewBox="0 0 ' + W + " " + H + '" xmlns="http://www.w3.org/2000/svg" role="img">'];
+    var pTicks = niceTicks(pMax, 4), vTicks = niceTicks(vMax, 3);
+    var pTop = pTicks[pTicks.length - 1];
+    var vTop = vTicks[vTicks.length - 1];
+    function X(i) {
+      return GUT + (n === 1 ? plotW / 2 : i / (n - 1) * plotW);
+    }
+    function PY(v) { return PT + PH - (v / pTop) * PH; }
+    function VY(v) { return PT + PH + GAP + VH - (v / vTop) * VH; }
+    var parts = [];
+    parts.push('<div class="chartlegend">' +
+      '<span class="cl-item"><span class="sw-line"></span>' +
+      "Price (close)</span>" +
+      '<span class="cl-item"><span class="sw-bar"></span>' +
+      "Volume</span></div>");
+    parts.push('<svg class="livesvg" viewBox="0 0 ' + W + " " + H +
+      '" xmlns="http://www.w3.org/2000/svg" role="img">');
+    pTicks.forEach(function (v) {
+      parts.push('<line x1="' + GUT + '" x2="' + (GUT + plotW) +
+        '" y1="' + PY(v).toFixed(1) + '" y2="' + PY(v).toFixed(1) +
+        '" stroke="#22301f" stroke-width="1"/>');
+      parts.push('<text x="' + (GUT - 6) + '" y="' +
+        (PY(v) + 3).toFixed(1) + '" text-anchor="end" ' +
+        'fill="#77836e" font-size="9.5">' + esc(fmtPrice(v)) + "</text>");
+    });
+    vTicks.forEach(function (v) {
+      parts.push('<line x1="' + GUT + '" x2="' + (GUT + plotW) +
+        '" y1="' + VY(v).toFixed(1) + '" y2="' + VY(v).toFixed(1) +
+        '" stroke="#22301f" stroke-width="1"/>');
+      parts.push('<text x="' + (GUT - 6) + '" y="' +
+        (VY(v) + 3).toFixed(1) + '" text-anchor="end" ' +
+        'fill="#77836e" font-size="9.5">' + esc(fmtVolC(v)) + "</text>");
+    });
+    // Bars sit on the shared index axis (rows are daily, so index
+    // spacing is date spacing); the width cap keeps a lone day's
+    // bar from stretching across the whole plot.
+    var bw = Math.min(Math.max(plotW / Math.max(n, 1) * 0.72, 1.2), 64);
     rows.forEach(function (r, i) {
-      var x = PL + i * slotW + (slotW - bw) / 2;
-      var bh = (H - PT - PB) * (r[2] / vmax);
-      parts.push('<rect x="' + x.toFixed(1) + '" y="' + (H - PB - bh).toFixed(1) +
-        '" width="' + bw.toFixed(1) + '" height="' + Math.max(bh, r[2] > 0 ? 1 : 0).toFixed(1) +
-        '" fill="#5f9e46" opacity="0.75"/>');
+      var bh = (r[2] / vTop) * VH;
+      parts.push('<rect class="vbar" data-i="' + i + '" x="' +
+        (X(i) - bw / 2).toFixed(1) + '" y="' + VY(r[2]).toFixed(1) +
+        '" width="' + bw.toFixed(1) + '" height="' +
+        Math.max(bh, r[2] > 0 ? 1 : 0).toFixed(1) +
+        '" fill="#5f9e46" opacity="0.8"/>');
     });
-    var coords = rows.map(function (r, i) {
-      var x = PL + i * slotW + slotW / 2;
-      var y = PT + (H - PT - PB) * (1 - r[1] / pmax);
-      return x.toFixed(1) + "," + y.toFixed(1);
-    }).join(" ");
-    parts.push('<polyline points="' + coords + '" fill="none" stroke="#f4efdc" stroke-width="1.4" opacity="0.85"/>');
-    function dlabel(ts) { return new Date(ts * 1000).toISOString().slice(0, 10); }
-    parts.push('<text x="' + PL + '" y="12" fill="#77836e" font-size="9">peak daily volume ' +
-      esc(moneyJs(peakV) || "") + "</text>");
-    parts.push('<text x="' + PL + '" y="' + (H - 6) + '" fill="#77836e" font-size="9">' +
-      esc(dlabel(t0)) + "</text>");
-    parts.push('<text x="' + (W - PR) + '" y="' + (H - 6) + '" fill="#77836e" font-size="9" text-anchor="end">' +
-      esc(dlabel(t1)) + "</text>");
+    if (n > 1) {
+      var area = "M" + X(0).toFixed(1) + "," + PY(0).toFixed(1);
+      var line = "";
+      rows.forEach(function (r, i) {
+        area += " L" + X(i).toFixed(1) + "," + PY(r[1]).toFixed(1);
+        line += (i ? " L" : "M") + X(i).toFixed(1) + "," +
+          PY(r[1]).toFixed(1);
+      });
+      area += " L" + X(n - 1).toFixed(1) + "," + PY(0).toFixed(1) + " Z";
+      parts.push('<path d="' + area + '" fill="rgba(244,239,220,0.06)"/>');
+      parts.push('<path d="' + line + '" fill="none" stroke="#f4efdc" ' +
+        'stroke-width="1.6" stroke-linejoin="round" opacity="0.9"/>');
+    } else {
+      parts.push('<circle cx="' + X(0).toFixed(1) + '" cy="' +
+        PY(rows[0][1]).toFixed(1) + '" r="3.5" fill="#0a0f0a" ' +
+        'stroke="#f4efdc" stroke-width="2"/>');
+    }
+    var step = Math.max(1, Math.round(n / 6)), li;
+    for (li = 0; li < n; li += step) {
+      parts.push('<text x="' + X(li).toFixed(1) + '" y="' + (H - 5) +
+        '" text-anchor="' + (li === 0 ? "start" : "middle") +
+        '" fill="#77836e" font-size="9.5">' +
+        esc(fmtDateShort(rows[li][0])) + "</text>");
+    }
+    if (n > 1 && (n - 1) % step !== 0) {
+      parts.push('<text x="' + X(n - 1).toFixed(1) + '" y="' + (H - 5) +
+        '" text-anchor="end" fill="#77836e" font-size="9.5">' +
+        esc(fmtDateShort(rows[n - 1][0])) + "</text>");
+    }
+    parts.push('<line class="xhair" x1="0" x2="0" y1="' + PT +
+      '" y2="' + (PT + PH + GAP + VH) + '" stroke="#9fe870" ' +
+      'stroke-width="1" stroke-dasharray="3 3" opacity="0"/>');
+    parts.push('<circle class="xdot" r="4" fill="#0a0f0a" ' +
+      'stroke="#f4efdc" stroke-width="2" opacity="0"/>');
+    parts.push('<rect class="hitrect" x="' + GUT + '" y="0" width="' +
+      plotW + '" height="' + H + '" fill="transparent"/>');
     parts.push("</svg>");
+    parts.push('<div class="charttip" hidden></div>');
     box.innerHTML = parts.join("") +
-      '<p class="chartcap">Daily trading volume (bars) and closing ' +
-      "price (line), last " + rows.length +
-      (rows.length === 1 ? " day" : " days") + " — live from " +
-      "CoinGecko at the moment this panel opened. Data: CoinGecko API.</p>";
+      '<p class="chartcap">Daily close price (top) and trading ' +
+      "volume (bottom), last " + n + (n === 1 ? " day" : " days") +
+      " — live from CoinGecko at the moment this panel opened. " +
+      "Data: CoinGecko API.</p>";
+    wireChartTip(box, rows, {W: W, GUT: GUT, plotW: plotW, X: X, PY: PY});
+  }
+  // Step 27: crosshair + tooltip wiring for one drawn live chart.
+  // Pointer events only — no preventDefault, and the svg carries
+  // touch-action:pan-y, so vertical panel scrolling on mobile is
+  // untouched while horizontal moves (and plain taps) track.
+  function wireChartTip(box, rows, g) {
+    var svg = box.querySelector("svg.livesvg");
+    var tip = box.querySelector(".charttip");
+    if (!svg || !tip) return;
+    var hit = svg.querySelector(".hitrect");
+    var cross = svg.querySelector(".xhair");
+    var dot = svg.querySelector(".xdot");
+    var bars = svg.querySelectorAll(".vbar");
+    var n = rows.length;
+    function hide() {
+      tip.hidden = true;
+      if (cross) cross.setAttribute("opacity", "0");
+      if (dot) dot.setAttribute("opacity", "0");
+      for (var j = 0; j < bars.length; j++) {
+        bars[j].setAttribute("fill", "#5f9e46");
+      }
+    }
+    function move(ev) {
+      var r = svg.getBoundingClientRect();
+      if (!r.width) return;
+      var x = (ev.clientX - r.left) * (g.W / r.width);
+      var i = n === 1 ? 0 : Math.round((x - g.GUT) / g.plotW * (n - 1));
+      i = Math.max(0, Math.min(n - 1, i));
+      var row = rows[i], px = g.X(i);
+      if (cross) {
+        cross.setAttribute("x1", px);
+        cross.setAttribute("x2", px);
+        cross.setAttribute("opacity", "1");
+      }
+      if (dot) {
+        dot.setAttribute("cx", px);
+        dot.setAttribute("cy", g.PY(row[1]));
+        dot.setAttribute("opacity", "1");
+      }
+      for (var j = 0; j < bars.length; j++) {
+        bars[j].setAttribute("fill", j === i ? "#9fe870" : "#5f9e46");
+      }
+      tip.innerHTML = '<span class="d">' + esc(fmtDateFull(row[0])) +
+        "</span><br>Close&nbsp;&nbsp;<b>" + esc(fmtPrice(row[1])) +
+        "</b><br>Volume&nbsp;<b>" + esc(fmtVolC(row[2])) + "</b>";
+      tip.hidden = false;
+      var br = box.getBoundingClientRect();
+      var tx = ev.clientX - br.left + 14;
+      var ty = ev.clientY - br.top - 12;
+      if (tx + tip.offsetWidth > br.width - 6) {
+        tx = ev.clientX - br.left - tip.offsetWidth - 14;
+      }
+      tip.style.left = Math.max(4, tx) + "px";
+      tip.style.top = Math.max(4, ty) + "px";
+    }
+    if (hit) {
+      hit.addEventListener("pointermove", move);
+      hit.addEventListener("pointerdown", move);
+      hit.addEventListener("pointerleave", hide);
+      hit.addEventListener("pointercancel", hide);
+    }
   }
   // Step 25: one shared live-chart loader for every panel type.
   // The step-24 generic pool panel passes its #pool-chart box;
