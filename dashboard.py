@@ -97,6 +97,17 @@ also changed from time-proportional x positions to equal slots,
 so a sparse series (a pool only days old) no longer pushes its
 newest bar off the right edge of the chart.
 
+Step 26 ports the approved UI draft's cosmetics (Firli,
+2026-12-09) into this generator: a moonlit graveyard hero —
+a cratered full moon with its glow, stars, low fog, tombstone
+silhouettes and the detective's red string — numbered section
+heads, a numbers ledger with a state-proportion bar, and the
+draft's noir palette and type hierarchy across every card,
+row and panel. VISUAL ONLY: every section, embed and script
+behaves exactly as in step 25. The page still makes zero
+external requests — the scene is inline SVG/CSS and the
+display type is a system font stack, no webfonts.
+
 Usage:
   python3 dashboard.py once
 
@@ -106,6 +117,7 @@ import argparse
 import html
 import json
 import os
+import random
 import re
 import sqlite3
 import sys
@@ -699,126 +711,238 @@ def gather(conn, now_utc):
 
 
 CSS = """
-* { box-sizing: border-box; }
-body { margin:0; background:#0a0e0b; color:#d9dcc9; font-family:-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif; line-height:1.5; }
-.moon { position:fixed; top:34px; right:5vw; width:74px; height:74px; border-radius:50%; background:radial-gradient(circle at 38% 38%, #f2f0d8, #cfd2ae 55%, #9aa07c); opacity:.28; pointer-events:none; }
-.wrap { max-width:1060px; margin:0 auto; padding:34px 20px 10px; }
-header h1 { margin:0; font-size:2.3rem; letter-spacing:.04em; color:#eef0dd; }
-header h1 .shift { color:#8fbf6f; }
-.tagline { color:#9aa78d; margin:.35rem 0 0; max-width:62ch; }
-.pipeline { color:#6f7f63; font-size:.85rem; letter-spacing:.14em; text-transform:uppercase; margin-top:.9rem; }
-section { margin-top:36px; }
-h2 { color:#cfe3b8; font-size:1.25rem; border-bottom:1px solid #263325; padding-bottom:.4rem; letter-spacing:.03em; }
+:root {
+  --bg:#070a08; --bg2:#0b100c; --panel:#10160f; --panel2:#141c13;
+  --line:#263324; --line2:#34452f;
+  --bone:#e9e6d8; --dim:#a9b3a0; --faint:#77836e;
+  --acid:#9fe870; --acid-dim:#5f9e46;
+  --amber:#f2c14e; --red:#e4573d; --red-deep:#8e2f22;
+  --moon:#f4efdc; --radius:14px;
+  --disp:"Oswald","Arial Narrow","Liberation Sans Narrow",Impact,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+}
+* { box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+body { margin:0; background:radial-gradient(1100px 520px at 85% -120px, #1a2a1c 0%, transparent 60%), radial-gradient(800px 500px at -10% 30%, #101a10 0%, transparent 55%), var(--bg); color:var(--bone); font-family:-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif; line-height:1.55; }
+:focus-visible { outline:2px solid var(--acid); outline-offset:2px; }
+.wrap { max-width:1120px; margin:0 auto; padding:20px 20px 72px; }
+
+/* ---------- hero: the moonlit graveyard ---------- */
+.hero { position:relative; overflow:hidden; border:1px solid var(--line2); border-radius:20px; min-height:340px; background:linear-gradient(180deg,#0a141f 0%,#0c1a16 46%,#0d1710 78%,#090f0a 100%); }
+.stars { position:absolute; inset:0; pointer-events:none; }
+.stars i { position:absolute; border-radius:50%; background:#e8ecd9; }
+.moon { position:absolute; top:34px; right:56px; width:128px; height:128px; border-radius:50%; background:radial-gradient(circle at 34% 38%, rgba(160,155,130,.55) 0 9px, transparent 10px), radial-gradient(circle at 62% 58%, rgba(160,155,130,.5) 0 13px, transparent 14px), radial-gradient(circle at 48% 74%, rgba(160,155,130,.45) 0 7px, transparent 8px), radial-gradient(circle at 72% 30%, rgba(160,155,130,.4) 0 6px, transparent 7px), radial-gradient(circle at 38% 34%, #fffbe9 0%, var(--moon) 52%, #d9d2b4 100%); box-shadow:0 0 42px 10px rgba(244,239,220,.35), 0 0 130px 46px rgba(244,239,220,.16); }
+.moon::after { content:""; position:absolute; left:-46px; right:-30px; bottom:16px; height:26px; border-radius:999px; background:rgba(16,26,28,.55); filter:blur(7px); }
+.hero-ground { position:absolute; left:0; right:0; bottom:0; width:100%; height:118px; display:block; }
+.fog { position:absolute; left:-6%; right:-6%; bottom:8px; height:64px; pointer-events:none; background:radial-gradient(46% 90% at 22% 70%, rgba(220,228,205,.16), transparent 70%), radial-gradient(52% 90% at 72% 60%, rgba(220,228,205,.13), transparent 70%); filter:blur(6px); }
+.string { position:absolute; z-index:1; left:0; right:0; top:0; width:100%; height:100%; pointer-events:none; opacity:.8; }
+.hero-inner { position:relative; z-index:2; padding:44px 44px 118px; max-width:720px; }
+.case-tag { display:inline-flex; gap:8px; align-items:center; font-family:var(--mono); font-size:.75rem; letter-spacing:.16em; color:var(--acid); border:1px solid var(--line2); border-radius:999px; padding:5px 12px; background:rgba(7,10,8,.55); margin-bottom:18px; }
+.case-tag .dot { width:7px; height:7px; border-radius:50%; background:var(--acid); box-shadow:0 0 8px var(--acid); flex:0 0 auto; }
+.hero h1 { font-family:var(--disp); font-weight:700; text-transform:uppercase; font-size:clamp(44px,7.5vw,76px); line-height:.98; letter-spacing:.01em; margin:0 0 16px; color:var(--bone); text-shadow:0 2px 24px rgba(0,0,0,.6); }
+.hero h1 .shift { color:var(--acid); }
+.tagline { font-size:1.06rem; color:#cfd6c2; max-width:56ch; margin:0 0 22px; }
+.layers { display:flex; flex-wrap:wrap; align-items:center; gap:8px; font-family:var(--mono); font-size:.78rem; letter-spacing:.18em; color:var(--dim); }
+.layers span { border:1px solid var(--line2); border-radius:6px; padding:5px 10px; background:rgba(7,10,8,.55); }
+.layers .arr { border:0; background:none; padding:0; color:var(--red); letter-spacing:0; }
+
+/* ---------- sections ---------- */
+section { margin-top:44px; }
+.sec-head { display:flex; align-items:baseline; gap:14px; border-bottom:1px solid var(--line); padding-bottom:10px; margin-bottom:18px; }
+.sec-head .no { font-family:var(--mono); color:var(--red); font-size:.82rem; letter-spacing:.1em; }
+.sec-head .hint { margin-left:auto; color:var(--faint); font-size:.82rem; text-align:right; }
+h2 { font-family:var(--disp); font-weight:600; text-transform:uppercase; letter-spacing:.04em; font-size:clamp(22px,3.4vw,30px); margin:0; color:var(--bone); }
+
+/* ---------- tiles (early-warning stats) ---------- */
 .tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; margin-top:16px; }
-.tile { background:#11170f; border:1px solid #263325; border-radius:10px; padding:14px 16px; }
-.tile-num { font-size:1.45rem; font-weight:700; color:#eef0dd; }
-.tile-label { color:#8fbf6f; font-size:.8rem; text-transform:uppercase; letter-spacing:.1em; margin-top:2px; }
-.tile-sub { color:#8a947f; font-size:.82rem; margin-top:4px; }
-.stones { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:18px; margin-top:18px; }
-.stone { background:linear-gradient(180deg,#171f16,#10150f); border:1px solid #2c3a2a; border-radius:120px 120px 12px 12px; padding:30px 22px 18px; text-align:center; box-shadow:inset 0 0 0 1px #0a0e0b, 0 6px 18px rgba(0,0,0,.45); }
-.stone .rip { color:#7d8b6d; letter-spacing:.35em; font-size:.78rem; }
-.stone h3 { margin:.45rem 0 .1rem; color:#eef0dd; font-size:1.15rem; }
-.stone.risen { border-color:#57763c; background:linear-gradient(180deg,#1d2a17,#121a0f); }
-.stone.risen .rip { color:#a9cc7e; }
-.famtag { background:#31402a; color:#b9d99a; border-radius:6px; padding:1px 7px; font-size:.68rem; letter-spacing:.08em; vertical-align:middle; }
-.dates { color:#9aa78d; font-size:.9rem; margin-bottom:.7rem; }
+.tile { background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:16px 18px; }
+.tile-num { font-family:var(--disp); font-size:2rem; font-weight:600; line-height:1.1; color:var(--bone); }
+.tile-label { font-family:var(--mono); color:var(--acid); font-size:.68rem; text-transform:uppercase; letter-spacing:.14em; margin-top:4px; }
+.tile-sub { color:var(--faint); font-size:.82rem; margin-top:6px; }
+.tiles.ew .tile:nth-child(2) .tile-num { color:var(--amber); }
+.tiles.ew .tile:nth-child(2) .tile-label { color:var(--amber); }
+
+/* ---------- numbers ledger ---------- */
+.ledger { border:1px solid var(--line2); border-radius:var(--radius); overflow:hidden; background:var(--panel); }
+.ledger-row { display:grid; grid-template-columns:1fr auto; gap:6px 18px; align-items:baseline; padding:16px 20px; border-bottom:1px solid var(--line); }
+.ledger-row .what { color:var(--dim); font-size:.92rem; }
+.ledger-row .what b { color:var(--bone); display:block; font-size:.98rem; }
+.ledger-row .num { font-family:var(--disp); font-size:clamp(24px,4vw,34px); font-weight:600; text-align:right; overflow-wrap:anywhere; }
+.ledger-row .num small { font-size:.95rem; color:var(--faint); font-family:var(--mono); }
+.num .acid { color:var(--acid); } .num .amber { color:var(--amber); } .num .red { color:#ff9c85; }
+.states { display:flex; height:10px; border-radius:6px; overflow:hidden; margin:4px 20px 18px; border:1px solid var(--line); }
+.states i { display:block; }
+.states .a { background:var(--acid-dim); } .states .f { background:var(--amber); } .states .d { background:var(--red-deep); }
+
+/* ---------- grave cards ---------- */
+.stones { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:14px; margin-top:18px; }
+.stone { background:linear-gradient(180deg,#1a211a 0%,#12180f 70%); border:1px solid var(--line2); border-radius:120px 120px 12px 12px; padding:34px 20px 20px; text-align:center; box-shadow:0 6px 18px rgba(0,0,0,.45); position:relative; }
+.stone::after { content:""; position:absolute; left:14px; right:14px; bottom:10px; height:8px; border-radius:50%; background:radial-gradient(50% 100% at 50% 50%, rgba(159,232,112,.14), transparent 70%); pointer-events:none; }
+.rip { font-family:var(--mono); letter-spacing:.35em; font-size:.75rem; color:var(--faint); text-transform:uppercase; }
+.stone .rip { font-size:.7rem; letter-spacing:.42em; margin-bottom:12px; }
+.stone h3 { margin:.45rem 0 .1rem; color:var(--bone); font-family:var(--disp); font-weight:600; font-size:1.3rem; letter-spacing:.03em; }
+.stone.risen { border-color:var(--acid-dim); background:linear-gradient(180deg,#1d2a17,#121a0f 70%); }
+.stone.risen .rip { color:var(--acid); }
+.famtag { background:var(--panel); color:var(--acid); border:1px solid var(--line2); border-radius:5px; padding:2px 8px; font-family:var(--mono); font-size:.68rem; letter-spacing:.12em; vertical-align:middle; }
+.dates { color:var(--dim); font-family:var(--mono); font-size:.8rem; margin:.55rem 0 .7rem; }
 .stone dl { margin:0; text-align:left; font-size:.88rem; }
-.stone dt { color:#7d8b6d; font-size:.72rem; text-transform:uppercase; letter-spacing:.09em; margin-top:.45rem; }
-.stone dd { margin:0; color:#d9dcc9; }
-.dim { color:#8a947f; }
-.addr { margin-top:.8rem; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:.75rem; color:#6f7f63; }
-.plot { background:#10150f; border:1px dashed #3a4d33; border-radius:12px; padding:24px 26px 20px; margin-bottom:20px; }
-.plot h3 { margin:0 0 .55rem; color:#eef0dd; font-size:1.18rem; line-height:1.4; }
-.plot p { color:#b9bfa9; margin:.45rem 0; line-height:1.6; }
-.famwhy { color:#cfe3b8; }
-.famfacts { color:#9aa78d; }
-.famnote { color:#8a947f; font-size:.92rem; }
-.plot .blocklabel { color:#7d8b6d; font-size:.72rem; text-transform:uppercase; letter-spacing:.1em; margin:18px 0 0; }
+.stone dt { color:var(--faint); font-family:var(--mono); font-size:.68rem; text-transform:uppercase; letter-spacing:.12em; margin-top:.5rem; }
+.stone dd { margin:0; color:var(--bone); }
+.dim { color:var(--faint); }
+.addr { margin-top:.8rem; font-family:var(--mono); font-size:.75rem; color:var(--faint); }
+.stone.clickable { cursor:pointer; }
+.stone.clickable:hover, .stone.clickable:focus { border-color:var(--acid-dim); outline:none; }
+.stone .hint { margin-top:.7rem; color:var(--acid); font-size:.8rem; font-weight:600; letter-spacing:.02em; }
+
+/* ---------- family plots ---------- */
+.plot { background:var(--panel); border:1px dashed var(--line2); border-radius:var(--radius); padding:26px 28px 22px; margin-bottom:20px; }
+.plot h3 { margin:0 0 .55rem; color:var(--bone); font-family:var(--disp); font-weight:600; font-size:1.35rem; letter-spacing:.03em; line-height:1.4; }
+.plot p { color:var(--dim); margin:.45rem 0; line-height:1.6; }
+.famwhy { color:#cfd6c2; }
+.famfacts { color:var(--dim); }
+.famnote { color:var(--faint); font-size:.92rem; }
+.plot .blocklabel { color:var(--faint); font-family:var(--mono); font-size:.7rem; text-transform:uppercase; letter-spacing:.14em; margin:18px 0 0; }
 .plot .famchips { margin:10px 0 2px; gap:9px; }
 .strength { display:grid; grid-template-columns:repeat(auto-fit,minmax(128px,1fr)); gap:10px; margin:10px 0 4px; }
-.strength .cell { background:#0d120c; border:1px solid #263325; border-radius:8px; padding:10px 12px; }
-.strength .num { font-size:1.2rem; font-weight:700; color:#eef0dd; }
-.strength .lab { color:#8fbf6f; font-size:.72rem; text-transform:uppercase; letter-spacing:.08em; margin-top:2px; }
-.strength .sub { color:#8a947f; font-size:.78rem; margin-top:3px; line-height:1.45; }
-.strongest { color:#b9bfa9; }
-.plot details { margin-top:16px; border-top:1px dashed #2c3a2a; padding-top:12px; }
-.plot summary { cursor:pointer; color:#8fbf6f; font-size:.9rem; }
-.techlabel { color:#7d8b6d; font-size:.72rem; text-transform:uppercase; letter-spacing:.1em; margin:16px 0 0; }
+.strength .cell { background:#0a0f0a; border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
+.strength .num { font-family:var(--disp); font-size:1.3rem; font-weight:600; color:var(--bone); }
+.strength .lab { color:var(--acid); font-family:var(--mono); font-size:.68rem; text-transform:uppercase; letter-spacing:.12em; margin-top:2px; }
+.strength .sub { color:var(--faint); font-size:.78rem; margin-top:3px; line-height:1.45; }
+.strongest { color:var(--dim); }
+.plot details { margin-top:16px; border-top:1px dashed var(--line2); padding-top:12px; }
+.plot summary { cursor:pointer; color:var(--acid); font-size:.9rem; }
+.techlabel { color:var(--faint); font-family:var(--mono); font-size:.7rem; text-transform:uppercase; letter-spacing:.14em; margin:16px 0 0; }
 .legend { margin:8px 0 4px; }
-.legend .lrow { display:flex; gap:10px; margin:.35rem 0; color:#b9bfa9; font-size:.92rem; line-height:1.55; }
-.legend .lband { flex:0 0 62px; color:#eef0dd; font-weight:700; font-variant-numeric:tabular-nums; }
+.legend .lrow { display:flex; gap:10px; margin:.35rem 0; color:var(--dim); font-size:.92rem; line-height:1.55; }
+.legend .lband { flex:0 0 62px; color:var(--bone); font-weight:700; font-variant-numeric:tabular-nums; }
 .scorebreak { margin:8px 0; max-width:560px; }
-.scorebreak .row { display:flex; justify-content:space-between; gap:16px; padding:5px 0; border-bottom:1px solid #1d281c; font-size:.92rem; color:#b9bfa9; }
-.scorebreak .pts { color:#cfe3b8; font-variant-numeric:tabular-nums; white-space:nowrap; }
-.scorebreak .total { font-weight:700; color:#eef0dd; border-bottom:none; }
+.scorebreak .row { display:flex; justify-content:space-between; gap:16px; padding:5px 0; border-bottom:1px solid var(--line); font-size:.92rem; color:var(--dim); }
+.scorebreak .pts { color:#cfd6c2; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.scorebreak .total { font-weight:700; color:var(--bone); border-bottom:none; }
 .scoregrid { display:flex; flex-wrap:wrap; gap:5px; margin:8px 0 4px; }
-.scorecell { background:#141b12; border:1px solid #263325; border-radius:5px; padding:1px 7px; font-size:.78rem; color:#9aa78d; font-variant-numeric:tabular-nums; }
+.scorecell { background:var(--panel2); border:1px solid var(--line); border-radius:5px; padding:1px 7px; font-family:var(--mono); font-size:.75rem; color:var(--dim); font-variant-numeric:tabular-nums; }
+
+/* ---------- watch lists (early warning + resurrection watch) ---------- */
 .watch { list-style:none; margin:14px 0 0; padding:0; }
-.watch li { display:flex; justify-content:space-between; gap:12px; padding:9px 12px; border:1px solid #263325; border-radius:8px; margin-bottom:8px; background:#10150f; flex-wrap:wrap; }
+.watch li { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:14px 18px; border:1px solid var(--line); border-radius:10px; margin-bottom:10px; background:var(--panel); flex-wrap:wrap; }
+.watch.warnlist li { border-left:3px solid var(--amber); }
 .watch li.clickable { cursor:pointer; }
-.watch li.clickable:hover, .watch li.clickable:focus { border-color:#8fbf6f; outline:none; }
-.whint { color:#8fbf6f; font-size:.78rem; letter-spacing:.06em; }
-.waddr { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:.78rem; word-break:break-all; overflow-wrap:anywhere; }
-.poollist li.clickable { cursor:pointer; }
-.poollist li.clickable:hover, .poollist li.clickable:focus { background:#141b12; outline:none; }
-.poolhint { color:#8fbf6f; font-size:.78rem; letter-spacing:.06em; }
-.wvol { color:#cfe3b8; font-variant-numeric:tabular-nums; }
-.headlines { color:#b9bfa9; }
+.watch li.clickable:hover, .watch li.clickable:focus { border-color:var(--line2); background:var(--panel2); outline:none; }
+.wname { font-family:var(--disp); font-weight:600; font-size:1.1rem; letter-spacing:.03em; color:var(--bone); }
+.whint { color:var(--acid); font-size:.82rem; font-weight:600; letter-spacing:.02em; }
+.watch.warnlist .whint { color:var(--amber); }
+.waddr { font-family:var(--mono); font-size:.8rem; color:var(--dim); word-break:break-all; overflow-wrap:anywhere; }
+.wvol { color:var(--dim); font-variant-numeric:tabular-nums; font-size:.92rem; }
+
+/* ---------- headlines ---------- */
+.headlines { color:var(--dim); }
 .headlines li { margin-bottom:.5rem; }
-.searchbox { margin-top:16px; }
-.searchbox input { width:100%; padding:12px 14px; background:#0d120c; border:1px solid #2c3a2a; border-radius:8px; color:#eef0dd; font-size:1rem; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
-.searchbox input:focus { outline:none; border-color:#8fbf6f; }
+
+/* ---------- search ---------- */
+.searchbox { margin-top:16px; background:var(--panel); border:1px solid var(--line2); border-radius:var(--radius); padding:10px; }
+.searchbox input { width:100%; padding:12px 14px; background:#0a0f0a; border:1px solid var(--line); border-radius:9px; color:var(--bone); font-size:.92rem; font-family:var(--mono); }
+.searchbox input::placeholder { color:var(--faint); }
+.searchbox input:focus { outline:none; border-color:var(--acid-dim); }
 #ca-results { margin-top:14px; }
-.hit { background:#10150f; border:1px solid #2c3a2a; border-radius:12px; padding:16px 18px; margin-bottom:12px; }
-.hit h3 { margin:0 0 .3rem; color:#eef0dd; }
-.mintline { color:#9aa78d; font-size:.88rem; }
+.hit { background:linear-gradient(180deg,var(--panel2),var(--panel)); border:1px solid var(--line2); border-radius:var(--radius); padding:18px 20px; margin-bottom:12px; }
+.hit h3 { margin:0 0 .3rem; color:var(--bone); font-family:var(--disp); font-weight:600; font-size:1.45rem; letter-spacing:.03em; }
+.mintline { color:var(--dim); font-size:.88rem; }
 .mintline details { display:inline-block; margin-left:6px; }
-.mintline summary { cursor:pointer; color:#8fbf6f; font-size:.8rem; }
+.mintline summary { cursor:pointer; color:var(--acid); font-size:.8rem; }
 .mintline code { word-break:break-all; }
-.mono { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:.82rem; }
+.mono { font-family:var(--mono); font-size:.82rem; }
 .poollist { list-style:none; margin:10px 0 0; padding:0; }
-.poollist li { padding:8px 0; border-top:1px solid #1d281c; }
-.badge { border-radius:6px; padding:1px 7px; font-size:.68rem; letter-spacing:.08em; text-transform:uppercase; margin-left:6px; vertical-align:middle; }
-.b-active { background:#2c4a24; color:#b9d99a; }
-.b-fading { background:#4a3d1e; color:#e3cf8f; }
-.b-dead { background:#3d2323; color:#d99a9a; }
-.b-risen { background:#31402a; color:#a9cc7e; border:1px solid #57763c; }
-.b-none { background:#232823; color:#8a947f; }
-.casefacts { margin-top:6px; font-size:.86rem; color:#b9bfa9; }
-.warnbanner { border-radius:8px; padding:12px 14px; margin:0 0 14px; font-size:.95rem; line-height:1.5; }
-.warnbanner.red { background:#3a1215; border:1px solid #c0392b; color:#ffd9d2; }
-.warnbanner.amber { background:#3a2c10; border:1px solid #d29a26; color:#ffe9bd; }
+.poollist li { padding:9px 8px; border-top:1px solid var(--line); border-radius:6px; }
+.poollist li.clickable { cursor:pointer; }
+.poollist li.clickable:hover, .poollist li.clickable:focus { background:var(--panel2); outline:none; }
+.poolhint { color:var(--acid); font-size:.8rem; font-weight:600; letter-spacing:.02em; }
+.badge { font-family:var(--mono); border-radius:5px; padding:3px 8px; font-size:.68rem; font-weight:600; letter-spacing:.14em; text-transform:uppercase; margin-left:6px; vertical-align:middle; }
+.b-active { background:#22401a; color:var(--acid); }
+.b-fading { background:#4a3a12; color:var(--amber); }
+.b-dead { background:#4a1f16; color:#ff9c85; }
+.b-risen { background:#22401a; color:var(--acid); border:1px solid var(--acid-dim); }
+.b-none { background:#232823; color:var(--faint); }
+.b-blacklist { background:#4a1f16; color:#ff9c85; border:1px solid var(--red-deep); }
+.b-watchlist { background:#4a3a12; color:var(--amber); border:1px solid #6b5620; }
+.casefacts { margin-top:6px; font-size:.86rem; color:var(--dim); }
+.warnbanner { border-radius:var(--radius); padding:14px 18px; margin:0 0 14px; font-size:.95rem; line-height:1.5; border:1px solid; }
+.warnbanner.red { background:rgba(228,87,61,.1); border-color:#6e3325; color:#f3c4b8; }
+.warnbanner.amber { background:rgba(242,193,78,.09); border-color:#6b5620; color:#f0dca8; }
 .warnbanner strong { letter-spacing:.03em; }
-.neutralnote { margin-top:10px; font-size:.88rem; line-height:1.5; color:#b9bfa9; border:1px dashed #2c3a2a; border-radius:8px; padding:10px 12px; }
-footer { margin-top:44px; border-top:1px solid #263325; padding:16px 0 30px; color:#7d8b6d; font-size:.83rem; }
-.stone.clickable { cursor:pointer; }
-.stone.clickable:hover, .stone.clickable:focus { border-color:#8fbf6f; outline:none; }
-.stone .hint { margin-top:.7rem; color:#8fbf6f; font-size:.78rem; letter-spacing:.06em; }
-.b-blacklist { background:#5a1f1f; color:#ffb3a7; border:1px solid #c0392b; }
-.b-watchlist { background:#4a3d1e; color:#e3cf8f; border:1px solid #d29a26; }
+.neutralnote { margin-top:10px; font-size:.88rem; line-height:1.5; color:#cfe8c2; background:rgba(159,232,112,.06); border:1px solid #33512a; border-radius:12px; padding:12px 14px; }
+
+/* ---------- footer ---------- */
+footer { margin-top:52px; border-top:1px solid var(--line); padding:18px 0 30px; color:var(--faint); font-size:.85rem; }
+footer .mono { font-size:.78rem; }
+
+/* ---------- detail overlay & panels ---------- */
 #detail-overlay { position:fixed; inset:0; background:rgba(4,6,4,.82); z-index:50; overflow-y:auto; padding:26px 14px 40px; }
 #detail-overlay[hidden] { display:none; }
-.detail-panel { max-width:680px; margin:0 auto; background:linear-gradient(180deg,#171f16,#10150f); border:1px solid #3a4d33; border-radius:14px; padding:24px 26px 20px; box-shadow:0 12px 40px rgba(0,0,0,.6); }
+.detail-panel { max-width:680px; margin:0 auto; background:linear-gradient(180deg,var(--panel2),var(--panel)); border:1px solid var(--line2); border-radius:18px; padding:26px 28px 22px; box-shadow:0 12px 40px rgba(0,0,0,.6); }
 .detail-panel[hidden] { display:none; }
-.detail-panel h3 { margin:.2rem 0 .1rem; color:#eef0dd; font-size:1.35rem; }
-.detail-close { float:right; background:#232823; color:#d9dcc9; border:1px solid #3a4d33; border-radius:8px; padding:5px 12px; cursor:pointer; font-size:.85rem; }
-.detail-close:hover { border-color:#8fbf6f; }
+.detail-panel h3 { margin:.2rem 0 .1rem; color:var(--bone); font-family:var(--disp); font-weight:600; font-size:1.6rem; letter-spacing:.03em; }
+.detail-close { float:right; background:var(--panel); color:var(--bone); border:1px solid var(--line2); border-radius:9px; padding:6px 13px; cursor:pointer; font-size:.85rem; min-height:36px; }
+.detail-close:hover { border-color:var(--acid-dim); color:var(--acid); }
 .detail-panel dl { margin:0; font-size:.92rem; }
-.detail-panel dt { color:#7d8b6d; font-size:.72rem; text-transform:uppercase; letter-spacing:.09em; margin-top:.55rem; }
-.detail-panel dd { margin:0; color:#d9dcc9; }
-.addrrow { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:.8rem; word-break:break-all; color:#cfe3b8; }
-.copybtn { background:#232823; color:#b9d99a; border:1px solid #3a4d33; border-radius:6px; padding:1px 8px; margin-left:8px; cursor:pointer; font-size:.72rem; vertical-align:middle; }
-.copybtn:hover { border-color:#8fbf6f; }
-.chartbox { margin-top:14px; background:#0d120c; border:1px solid #263325; border-radius:10px; padding:12px 10px 6px; }
+.detail-panel dt { color:var(--faint); font-family:var(--mono); font-size:.68rem; text-transform:uppercase; letter-spacing:.14em; margin-top:.6rem; }
+.detail-panel dd { margin:0; color:var(--bone); }
+.addrrow { font-family:var(--mono); font-size:.8rem; word-break:break-all; color:#cfd6c2; }
+.copybtn { background:#1d2f16; color:var(--acid); border:1px solid var(--acid-dim); border-radius:7px; padding:2px 10px; margin-left:8px; cursor:pointer; font-family:var(--mono); font-size:.7rem; vertical-align:middle; }
+.copybtn:hover { background:#263d1c; }
+.chartbox { margin-top:14px; background:#0a0f0a; border:1px solid var(--line); border-radius:12px; padding:14px 12px 8px; }
 .chartbox svg { width:100%; height:auto; display:block; }
-.chartcap { color:#8a947f; font-size:.8rem; margin:.45rem 2px .2rem; }
-.chartlabel { color:#aebba0; font-size:.78rem; letter-spacing:.18em; text-transform:uppercase; margin:16px 2px -8px; }
+.chartcap { color:var(--faint); font-size:.8rem; margin:.45rem 2px .2rem; }
+.chartlabel { color:var(--acid); font-family:var(--mono); font-size:.72rem; letter-spacing:.16em; text-transform:uppercase; margin:16px 2px -8px; }
 .famchips { margin-top:6px; display:flex; flex-wrap:wrap; gap:8px; }
-.famchip { background:#1d2a17; color:#cfe3b8; border:1px solid #3a4d33; border-radius:999px; padding:4px 12px; cursor:pointer; font-size:.85rem; }
-.famchip:hover { border-color:#8fbf6f; }
-.famchip.current { background:#31402a; color:#eef0dd; cursor:default; }
+.famchip { background:var(--panel); color:var(--dim); border:1px solid var(--line2); border-radius:999px; padding:6px 14px; cursor:pointer; font-family:var(--mono); font-size:.8rem; }
+.famchip:hover { color:var(--bone); border-color:var(--acid-dim); }
+.famchip.current { background:#22401a; color:var(--acid); border-color:var(--acid-dim); cursor:default; }
+
+@media (max-width:760px) {
+  .wrap { padding:14px 14px 64px; }
+  .hero-inner { padding:30px 22px 104px; }
+  .moon { width:76px; height:76px; top:18px; right:16px; }
+  .case-tag { max-width:calc(100% - 84px); font-size:.66rem; letter-spacing:.1em; }
+  .tagline { font-size:.97rem; }
+  .sec-head .hint { display:none; }
+  .ledger-row { grid-template-columns:1fr; padding:14px 16px; }
+  .ledger-row .num { text-align:left; font-size:24px; }
+  .tiles { grid-template-columns:1fr; }
+  .detail-panel { padding:20px 18px 16px; }
+}
+@media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
 """
 
+
+# Step 26: the hero scene artwork. Inline SVG only — the page
+# keeps making zero external requests. The ground silhouette is
+# drawn once and stretched by the browser (preserveAspectRatio
+# "none"); the red string is the detective's evidence board
+# crossing the hero behind the title.
+HERO_STRING_SVG = (
+    '<svg class="string" viewBox="0 0 1120 360" '
+    'preserveAspectRatio="none" aria-hidden="true">'
+    '<path d="M40,318 L330,96 L640,238 L1010,60" fill="none" '
+    'stroke="#c63f2a" stroke-width="1.6" opacity=".55"/>'
+    '<circle cx="40" cy="318" r="4" fill="#e4573d"/>'
+    '<circle cx="330" cy="96" r="4" fill="#e4573d"/>'
+    '<circle cx="640" cy="238" r="4" fill="#e4573d"/>'
+    '<circle cx="1010" cy="60" r="4" fill="#e4573d"/></svg>')
+
+HERO_GROUND_SVG = (
+    '<svg class="hero-ground" viewBox="0 0 1120 118" '
+    'preserveAspectRatio="none" aria-hidden="true">'
+    '<path d="M0,78 Q220,44 470,66 T1120,58 L1120,118 L0,118 Z" '
+    'fill="#060906"/>'
+    '<g fill="#0a0f0a" stroke="#22301f" stroke-width="1.5">'
+    '<path d="M86,86 v-34 a15,15 0 0 1 30,0 v34 Z"/>'
+    '<path d="M150,92 v-24 a11,11 0 0 1 22,0 v24 Z"/>'
+    '<path d="M742,88 v-30 a14,14 0 0 1 28,0 v30 Z"/>'
+    '<path d="M822,94 v-20 a10,10 0 0 1 20,0 v20 Z"/>'
+    '<path d="M972,90 v-38 a16,16 0 0 1 32,0 v38 Z"/></g>'
+    '<g stroke="#0a0f0a" stroke-width="5" stroke-linecap="round">'
+    '<path d="M560,96 V52 M544,64 h32"/>'
+    '<path d="M1062,98 V62 M1050,72 h24"/></g></svg>')
 
 # Step 14: live-lookup endpoint. The dashboard search is
 # archive-first; when a CA misses the archive, the page may ask a
@@ -984,20 +1108,20 @@ var ArchiveSearch = (function () {
       var bh = (H - PT - PB) * (r[2] / vmax);
       parts.push('<rect x="' + x.toFixed(1) + '" y="' + (H - PB - bh).toFixed(1) +
         '" width="' + bw.toFixed(1) + '" height="' + Math.max(bh, r[2] > 0 ? 1 : 0).toFixed(1) +
-        '" fill="#57763c" opacity="0.75"/>');
+        '" fill="#5f9e46" opacity="0.75"/>');
     });
     var coords = rows.map(function (r, i) {
       var x = PL + i * slotW + slotW / 2;
       var y = PT + (H - PT - PB) * (1 - r[1] / pmax);
       return x.toFixed(1) + "," + y.toFixed(1);
     }).join(" ");
-    parts.push('<polyline points="' + coords + '" fill="none" stroke="#eef0dd" stroke-width="1.4" opacity="0.85"/>');
+    parts.push('<polyline points="' + coords + '" fill="none" stroke="#f4efdc" stroke-width="1.4" opacity="0.85"/>');
     function dlabel(ts) { return new Date(ts * 1000).toISOString().slice(0, 10); }
-    parts.push('<text x="' + PL + '" y="12" fill="#7d8b6d" font-size="9">peak daily volume ' +
+    parts.push('<text x="' + PL + '" y="12" fill="#77836e" font-size="9">peak daily volume ' +
       esc(moneyJs(peakV) || "") + "</text>");
-    parts.push('<text x="' + PL + '" y="' + (H - 6) + '" fill="#7d8b6d" font-size="9">' +
+    parts.push('<text x="' + PL + '" y="' + (H - 6) + '" fill="#77836e" font-size="9">' +
       esc(dlabel(t0)) + "</text>");
-    parts.push('<text x="' + (W - PR) + '" y="' + (H - 6) + '" fill="#7d8b6d" font-size="9" text-anchor="end">' +
+    parts.push('<text x="' + (W - PR) + '" y="' + (H - 6) + '" fill="#77836e" font-size="9" text-anchor="end">' +
       esc(dlabel(t1)) + "</text>");
     parts.push("</svg>");
     box.innerHTML = parts.join("") +
@@ -1059,7 +1183,7 @@ var ArchiveSearch = (function () {
     var panel = document.getElementById("detail-pool");
     if (!o || !panel) return;
     var h = '<button class="detail-close" onclick="closeDetail()">✕ close</button>';
-    h += '<div style="color:#7d8b6d;letter-spacing:.35em;font-size:.75rem">POOL RECORD</div>';
+    h += '<div class="rip">POOL RECORD</div>';
     h += "<h3>" + esc(o.name || "Unknown token") + (o.badgeHtml || "") + "</h3><dl>";
     h += addrRowJs("Token mint (CA)", o.m);
     h += addrRowJs("Pool address", o.p);
@@ -1610,15 +1734,15 @@ def svg_chart(case):
         fy = Y(floor)
         parts.append(
             f'<line x1="{PL}" y1="{fy:.1f}" x2="{W - PR}" '
-            f'y2="{fy:.1f}" stroke="#57763c" stroke-width="1" '
+            f'y2="{fy:.1f}" stroke="#5f9e46" stroke-width="1" '
             f'stroke-dasharray="5 4"/>'
-            f'<text x="{W - PR}" y="{fy - 4:.1f}" fill="#7d8b6d" '
+            f'<text x="{W - PR}" y="{fy - 4:.1f}" fill="#77836e" '
             f'font-size="9" text-anchor="end">death floor '
             f'{esc(money(floor))}/day</text>')
     coords = " ".join(f"{X(dt):.1f},{Y(v):.1f}"
                       for dt, (_, v, _) in zip(dates, pts))
     parts.append(f'<polyline points="{coords}" fill="none" '
-                 f'stroke="#8fbf6f" stroke-width="2"/>')
+                 f'stroke="#9fe870" stroke-width="2"/>')
     for dt, (d, v, _lbl) in zip(dates, pts):
         x, y = X(dt), Y(v)
         parts.append(
@@ -1628,9 +1752,9 @@ def svg_chart(case):
             f'font-size="10" text-anchor="middle">'
             f'{esc(money(v))}</text>')
     parts.append(
-        f'<text x="{PL}" y="{H - 6}" fill="#7d8b6d" font-size="9">'
+        f'<text x="{PL}" y="{H - 6}" fill="#77836e" font-size="9">'
         f'{esc(pts[0][0])}</text>'
-        f'<text x="{W - PR}" y="{H - 6}" fill="#7d8b6d" '
+        f'<text x="{W - PR}" y="{H - 6}" fill="#77836e" '
         f'font-size="9" text-anchor="end">{esc(pts[-1][0])}</text>')
     parts.append("</svg>")
     legend = " · ".join(f"{esc(d)}: {esc(lbl)}"
@@ -1771,8 +1895,7 @@ def detail_panel(case, g):
         f'hidden>\n'
         f'<button class="detail-close" '
         f'onclick="closeDetail()">✕ close</button>\n'
-        f'<div class="rip" style="color:#7d8b6d;letter-spacing:.35em;'
-        f'font-size:.75rem">'
+        f'<div class="rip">'
         f'{"RISEN" if case["kind"] == "resurrection" else "R.I.P."}'
         f'</div>\n'
         f'<h3>{esc(case["name"])}{famtag} {kind_badge}</h3>\n'
@@ -1854,15 +1977,15 @@ def svg_watch_chart(w):
         fy = Y(floor)
         parts.append(
             f'<line x1="{PL}" y1="{fy:.1f}" x2="{W - PR}" '
-            f'y2="{fy:.1f}" stroke="#57763c" stroke-width="1" '
+            f'y2="{fy:.1f}" stroke="#5f9e46" stroke-width="1" '
             f'stroke-dasharray="5 4"/>'
-            f'<text x="{W - PR}" y="{fy - 4:.1f}" fill="#7d8b6d" '
+            f'<text x="{W - PR}" y="{fy - 4:.1f}" fill="#77836e" '
             f'font-size="9" text-anchor="end">death floor '
             f'{esc(money(floor))}/day</text>')
     coords = " ".join(f"{X(dt):.1f},{Y(v):.1f}"
                       for dt, (_, v) in zip(dates, pts))
     parts.append(f'<polyline points="{coords}" fill="none" '
-                 f'stroke="#8fbf6f" stroke-width="2"/>')
+                 f'stroke="#9fe870" stroke-width="2"/>')
     # Dots: every reading when there are few, otherwise first,
     # last and the peak — the line itself always uses all points.
     if len(pts) <= 40:
@@ -1883,9 +2006,9 @@ def svg_watch_chart(w):
                 f'fill="#d9dcc9" font-size="10" '
                 f'text-anchor="middle">{esc(money(v))}</text>')
     parts.append(
-        f'<text x="{PL}" y="{H - 6}" fill="#7d8b6d" font-size="9">'
+        f'<text x="{PL}" y="{H - 6}" fill="#77836e" font-size="9">'
         f'{esc(stamp(pts[0][0]))}</text>'
-        f'<text x="{W - PR}" y="{H - 6}" fill="#7d8b6d" '
+        f'<text x="{W - PR}" y="{H - 6}" fill="#77836e" '
         f'font-size="9" text-anchor="end">'
         f'{esc(stamp(pts[-1][0]))}</text>')
     parts.append("</svg>")
@@ -2004,8 +2127,7 @@ def watch_panel(w, idx):
         f'hidden>\n'
         f'<button class="detail-close" '
         f'onclick="closeDetail()">✕ close</button>\n'
-        f'<div class="rip" style="color:#7d8b6d;letter-spacing:.35em;'
-        f'font-size:.75rem">ON THE WATCH</div>\n'
+        f'<div class="rip">ON THE WATCH</div>\n'
         f'<h3>{esc(w["name"])} {state_badge}</h3>\n'
         f"<dl>\n"
         f'{addr_row("Token mint (CA)", w["mint"])}\n'
@@ -2091,8 +2213,7 @@ def flag_panel(f, idx, g):
         f'hidden>\n'
         f'<button class="detail-close" '
         f'onclick="closeDetail()">✕ close</button>\n'
-        f'<div class="rip" style="color:#7d8b6d;letter-spacing:.35em;'
-        f'font-size:.75rem">EARLY WARNING</div>\n'
+        f'<div class="rip">EARLY WARNING</div>\n'
         f'<h3>{esc(f["name"])} '
         f'<span class="badge b-fading">fading</span></h3>\n'
         f"<dl>\n"
@@ -2521,32 +2642,70 @@ def render(g):
     sc = g["state_counts"]
     deaths, resurrections = g["deaths"], g["resurrections"]
     L = []
+    _sec = [0]
+
+    def sec_head(title_html, hint=""):
+        """Step 26: numbered section head, draft style. The
+        counter keeps the numbers sequential even when a
+        section (risen, analysis) is conditional."""
+        _sec[0] += 1
+        head = (f'<div class="sec-head"><span class="no">'
+                f'{_sec[0]:02d}</span><h2>{title_html}</h2>')
+        if hint:
+            head += f'<span class="hint">{esc(hint)}</span>'
+        return head + "</div>"
     L.append("<!DOCTYPE html>")
     L.append('<html lang="en">')
     L.append("<head>")
     L.append('<meta charset="utf-8">')
     L.append('<meta name="viewport" content="width=device-width, '
              'initial-scale=1">')
+    L.append('<meta name="color-scheme" content="dark">')
     L.append("<title>Detective Token — the Solana pool "
              "graveyard</title>")
     L.append(f"<style>{CSS}</style>")
     L.append("</head>")
     L.append("<body>")
-    L.append('<div class="moon"></div>')
     L.append('<div class="wrap">')
-    L.append("<header>")
+    # Step 26 hero: the moonlit graveyard. Stars are placed by a
+    # seeded RNG, so the sky is identical on every regeneration
+    # and the scene stays fully static — no script, no requests.
+    rng = random.Random(20261209)
+    star_bits = []
+    for _ in range(64):
+        sz = 3 if rng.random() < 0.15 else 2
+        star_bits.append(
+            f'<i style="left:{rng.uniform(0, 100):.1f}%;'
+            f'top:{rng.uniform(0, 60):.1f}%;width:{sz}px;'
+            f'height:{sz}px;opacity:{rng.uniform(0.3, 0.95):.2f}">'
+            f'</i>')
+    L.append('<header class="hero">')
+    L.append(f'<div class="stars" aria-hidden="true">'
+             f'{"".join(star_bits)}</div>')
+    L.append(HERO_STRING_SVG)
+    L.append('<div class="moon" role="img" aria-label="Full moon '
+             'over the graveyard"></div>')
+    L.append(HERO_GROUND_SVG)
+    L.append('<div class="fog" aria-hidden="true"></div>')
+    L.append('<div class="hero-inner">')
+    L.append('<div class="case-tag"><span class="dot"></span>'
+             'SOLANA · POOL PATROL · DEATH ARCHIVE</div>')
     L.append('<h1>DETECTIVE <span class="shift">TOKEN</span></h1>')
     L.append('<p class="tagline">An autonomous agent that patrols '
              'Solana liquidity pools, proves which ones have died, '
              'investigates their family ties, and watches the graves '
              'for resurrections.</p>')
-    L.append('<div class="pipeline">Patrol → Investigasi → Report '
-             '→ Analisis</div>')
+    L.append('<div class="layers"><span>PATROL</span>'
+             '<span class="arr">→</span><span>INVESTIGASI</span>'
+             '<span class="arr">→</span><span>REPORT</span>'
+             '<span class="arr">→</span><span>ANALISIS</span></div>')
+    L.append('</div>')
     L.append("</header>")
 
     # ---- Token CA search ------------------------------------------
     L.append("<section>")
-    L.append("<h2>Search the archive — token CA</h2>")
+    L.append(sec_head("Search the archive — token CA",
+                      "click a result to open its full record"))
     if LOOKUP_ENDPOINT:
         L.append('<p style="color:#b9bfa9">Every pool in the archive '
                  'is embedded in this page. Paste a token contract '
@@ -2572,32 +2731,67 @@ def render(g):
 
     # ---- The grounds, in numbers --------------------------------
     L.append("<section>")
-    L.append("<h2>The grounds, in numbers</h2>")
-    tiles = [
-        tile(f'{g["pools_total"]:,}', "Pools archived",
-             "Solana pools under patrol"),
-        tile(f'{g["snapshots_total"]:,}', "Snapshots stored",
-             "patrol readings in the archive"),
-        tile(f'{g["candidates_checked"]:,} / '
-             f'{g["candidates_total"]:,}', "Candidates checked",
-             f'{g["candidates_remaining"]:,} history candidates '
-             f'remaining'),
-        tile(f'{len(deaths)} deaths · {len(resurrections)} '
-             f'resurrections', "Confirmed records",
-             "proven from CoinGecko daily OHLCV"),
+    L.append(sec_head("The grounds, in numbers",
+                      "the archive, at a glance"))
+
+    def ledger_row(label, sub, num_html):
+        return (f'<div class="ledger-row"><div class="what">'
+                f'<b>{esc(label)}</b>{esc(sub)}</div>'
+                f'<div class="num">{num_html}</div></div>')
+
+    rows = [
+        ledger_row("Pools archived", "Solana pools under patrol",
+                   f'{g["pools_total"]:,}'),
+        ledger_row("Snapshots stored",
+                   "patrol readings in the archive",
+                   f'{g["snapshots_total"]:,}'),
+        ledger_row(
+            "Candidates checked",
+            f'{g["candidates_remaining"]:,} history candidates '
+            f'remaining',
+            f'{g["candidates_checked"]:,} <small>/ '
+            f'{g["candidates_total"]:,}</small>'),
+        ledger_row(
+            "Confirmed records",
+            "proven from CoinGecko daily OHLCV",
+            f'<span class="red">{len(deaths)}</span> '
+            f'<small>deaths</small> · '
+            f'<span class="acid">{len(resurrections)}</span> '
+            f'<small>resurrections</small>'),
     ]
-    states_num = (f'{sc.get("active", 0):,} active · '
-                  f'{sc.get("fading", 0):,} fading')
+    states_num = (f'<span class="acid">{sc.get("active", 0):,}</span> '
+                  f'<small>active</small> · '
+                  f'<span class="amber">{sc.get("fading", 0):,}</span> '
+                  f'<small>fading</small>')
     if sc.get("dead"):
-        states_num += f' · {sc["dead"]:,} dead'
-    tiles.append(tile(states_num, "Archive states",
-                      "latest detector classification"))
-    L.append(f'<div class="tiles">{"".join(tiles)}</div>')
+        states_num += (f' · <span class="red">{sc["dead"]:,}</span> '
+                       f'<small>dead</small>')
+    rows.append(ledger_row("Archive states",
+                           "latest detector classification",
+                           states_num))
+    ledger = f'<div class="ledger">{"".join(rows)}'
+    total_states = sum(sc.get(k, 0)
+                       for k in ("active", "fading", "dead"))
+    if total_states:
+        def state_pct(k):
+            return 100.0 * sc.get(k, 0) / total_states
+
+        ledger += (
+            f'<div class="states" aria-hidden="true">'
+            f'<i class="a" style="width:{state_pct("active"):.1f}%">'
+            f'</i>'
+            f'<i class="f" style="width:{state_pct("fading"):.1f}%">'
+            f'</i>'
+            f'<i class="d" style="width:{state_pct("dead"):.1f}%">'
+            f'</i></div>')
+    ledger += "</div>"
+    L.append(ledger)
     L.append("</section>")
 
     # ---- Early warning (step 16) ---------------------------------
     L.append("<section>")
-    L.append("<h2>Early warning — devs with a death record</h2>")
+    L.append(sec_head("Early warning — devs with a death record",
+                      "tap a row for the dev's full record"))
     early = g["early"]
     if early is None:
         L.append('<p style="color:#b9bfa9">Creator resolution for '
@@ -2628,7 +2822,7 @@ def render(g):
                  "wallets behind 3+ fading tokens, not "
                  "blacklisted"),
         ]
-        L.append(f'<div class="tiles">{"".join(ew_tiles)}</div>')
+        L.append(f'<div class="tiles ew">{"".join(ew_tiles)}</div>')
         if early["flagged"]:
             items = []
             for i, f in enumerate(early["flagged"]):
@@ -2646,7 +2840,8 @@ def render(g):
                     f'({esc(f["role"])}) — already created '
                     f'{esc(cases_txt)}</span>'
                     f'<span class="whint">details ›</span></li>')
-            L.append(f'<ul class="watch">{"".join(items)}</ul>')
+            L.append(f'<ul class="watch warnlist">'
+                     f'{"".join(items)}</ul>')
         else:
             L.append('<p style="color:#b9bfa9">No resolved fading '
                      'pool is run by a dev with a death record — '
@@ -2655,8 +2850,10 @@ def render(g):
 
     # ---- The graves ----------------------------------------------
     L.append("<section>")
-    L.append(f"<h2>The graves — {len(deaths)} confirmed "
-             f"{'death' if len(deaths) == 1 else 'deaths'}</h2>")
+    L.append(sec_head(
+        f"The graves — {len(deaths)} confirmed "
+        f"{'death' if len(deaths) == 1 else 'deaths'}",
+        "tap a stone for chart &amp; full record"))
     if deaths:
         stones = "\n".join(stone(c, g["family_of"]) for c in deaths)
         L.append(f'<div class="stones">{stones}</div>')
@@ -2669,9 +2866,10 @@ def render(g):
     # ---- The risen (only when the data has any) -------------------
     if resurrections:
         L.append("<section>")
-        L.append(f"<h2>The risen — {len(resurrections)} confirmed "
-                 f"{'resurrection' if len(resurrections) == 1 else 'resurrections'}"
-                 f"</h2>")
+        L.append(sec_head(
+            f"The risen — {len(resurrections)} confirmed "
+            f"{'resurrection' if len(resurrections) == 1 else 'resurrections'}",
+            "risen — and still watched"))
         stones = "\n".join(
             stone(c, g["family_of"]) for c in resurrections)
         L.append(f'<div class="stones">{stones}</div>')
@@ -2680,10 +2878,12 @@ def render(g):
     # ---- Family plots ----------------------------------------------
     L.append("<section>")
     if len(g["families"]) == 1:
-        L.append(f'<h2>Family plot — '
-                 f'{esc(g["families"][0]["family_id"])}</h2>')
+        fam_title = (f'Family plot — '
+                     f'{esc(g["families"][0]["family_id"])}')
     else:
-        L.append("<h2>Family plots</h2>")
+        fam_title = "Family plots"
+    L.append(sec_head(fam_title,
+                      "pools grouped by shared birth patterns"))
     if g["families"]:
         L.append('<p style="color:#b9bfa9;max-width:68ch">A '
                  'family is a group of pools that look like they '
@@ -2702,7 +2902,8 @@ def render(g):
     # ---- Resurrection watch ----------------------------------------
     L.append("<section>")
     if resurrections:
-        L.append("<h2>Resurrection watch</h2>")
+        L.append(sec_head("Resurrection watch",
+                          "the quiet pools closest to the floor"))
         names = join_and([c["name"] for c in resurrections])
         intro = (f"{names} {'has' if len(resurrections) == 1 else 'have'} "
                  f"already risen (see The risen above). The watch "
@@ -2710,13 +2911,15 @@ def render(g):
                  f"closest to the {money(QUIET_DAY_USD)}/day death "
                  f"floor.")
     elif g["watch_any_above_floor"]:
-        L.append("<h2>Resurrection watch — a pulse</h2>")
+        L.append(sec_head("Resurrection watch — a pulse",
+                          "the quiet pools closest to the floor"))
         intro = (f"At least one quiet pool is back above the "
                  f"{money(QUIET_DAY_USD)}/day death floor — a "
                  f"measured pulse, not yet a proven resurrection. "
                  f"These are the loudest quiet pools right now.")
     else:
-        L.append("<h2>Resurrection watch — not yet risen</h2>")
+        L.append(sec_head("Resurrection watch — not yet risen",
+                          "the quiet pools closest to the floor"))
         intro = (f"No quiet pool is back above the "
                  f"{money(QUIET_DAY_USD)}/day death floor. These "
                  f"fading pools are the closest to it — a watchlist, "
@@ -2759,8 +2962,9 @@ def render(g):
     if g["analysis"]:
         source_name, bullets = g["analysis"]
         L.append("<section>")
-        L.append(f"<h2>From the latest analysis "
-                 f"({esc(source_name[:10])})</h2>")
+        L.append(sec_head(
+            f"From the latest analysis ({esc(source_name[:10])})",
+            "produced by analysis.py"))
         items = "".join(
             f"<li>{esc(plain_bullet(b))}</li>" for b in bullets)
         L.append(f'<ul class="headlines">{items}</ul>')
