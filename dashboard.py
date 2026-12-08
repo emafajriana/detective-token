@@ -960,6 +960,15 @@ var ArchiveSearch = (function () {
       if (rec.tc) h += '<br>Token creator: <span class="mono" title="' + esc(rec.tc) + '">' + esc(short(rec.tc)) + "</span>";
       if (rec.pc) h += '<br>Pool creator: <span class="mono" title="' + esc(rec.pc) + '">' + esc(short(rec.pc)) + "</span>";
       h += "</div>";
+    } else if (rec.tc || rec.pc) {
+      // Step 23 follow-up: collect() also merges the resolved
+      // creators from DT_POOL_CREATORS into non-case records —
+      // show them on the card instead of leaving it silent about
+      // who created the token (the banner already names them).
+      h += '<div class="casefacts">';
+      if (rec.tc) h += 'Token creator: <span class="mono" title="' + esc(rec.tc) + '">' + esc(short(rec.tc)) + "</span>";
+      if (rec.pc) h += (rec.tc ? '<br>' : '') + 'Pool creator: <span class="mono" title="' + esc(rec.pc) + '">' + esc(short(rec.pc)) + "</span>";
+      h += "</div>";
     }
     return h + "</li>";
   }
