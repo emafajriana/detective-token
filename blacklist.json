@@ -293,6 +293,22 @@
    "wallet": "5rVPJ8EgTyGNQHxRL8TYSHB3SfinSTDpNmZjwMVUYuY7"
   },
   {
+   "case_count": 1,
+   "case_ids": [
+    300
+   ],
+   "death_count": 1,
+   "family_labels": [
+    "FAM-001"
+   ],
+   "first_death_at": "2026-12-04T00:00:00Z",
+   "last_death_at": "2026-12-08T00:00:00Z",
+   "roles": [
+    "pool_creator"
+   ],
+   "wallet": "6Yqd6Sq1JYSTGWWRg46c8V5NsMJDdd2tdezZqLrgSRGb"
+  },
+  {
    "case_count": 3,
    "case_ids": [
     43,
@@ -345,6 +361,22 @@
   {
    "case_count": 1,
    "case_ids": [
+    301
+   ],
+   "death_count": 1,
+   "family_labels": [
+    "FAM-001"
+   ],
+   "first_death_at": "2026-12-04T00:00:00Z",
+   "last_death_at": "2026-12-08T00:00:00Z",
+   "roles": [
+    "pool_creator"
+   ],
+   "wallet": "8BKZoysNHaJCjUX9ZfCyPBK8KXxKJQHG19N4hY8mv1Ye"
+  },
+  {
+   "case_count": 1,
+   "case_ids": [
     137
    ],
    "death_count": 1,
@@ -359,20 +391,21 @@
    "wallet": "8U4BvrS1QAGzE1cDVUx9CCCrhPgt87yFDnD9s6G8GWRn"
   },
   {
-   "case_count": 5,
+   "case_count": 6,
    "case_ids": [
     5,
     15,
     29,
     75,
-    113
+    113,
+    297
    ],
-   "death_count": 3,
+   "death_count": 4,
    "family_labels": [
     "FAM-001"
    ],
    "first_death_at": "2026-10-05T00:00:00Z",
-   "last_death_at": "2026-12-06T00:00:00Z",
+   "last_death_at": "2026-12-07T00:00:00Z",
    "roles": [
     "token_creator"
    ],
@@ -583,15 +616,17 @@
    "wallet": "Am1t6rL2nvM3TDHzvf7ER1hLaLTEUBS6SVSNjpCMAEA4"
   },
   {
-   "case_count": 5,
+   "case_count": 7,
    "case_ids": [
     1,
     10,
     28,
     30,
-    284
+    284,
+    300,
+    301
    ],
-   "death_count": 4,
+   "death_count": 6,
    "family_labels": [
     "FAM-001"
    ],
@@ -1120,7 +1155,7 @@
    "wallet": "J2mJkWLHm5Qxn5SNCAcULXcrjTh1tMHt1Wgu6rYHupCn"
   },
   {
-   "case_count": 30,
+   "case_count": 31,
    "case_ids": [
     11,
     14,
@@ -1151,9 +1186,10 @@
     141,
     198,
     271,
-    284
+    284,
+    297
    ],
-   "death_count": 20,
+   "death_count": 21,
    "family_labels": [
     "FAM-001"
    ],
@@ -1441,11 +1477,25 @@
   "2M2vLX34LXMg24dMEnjWHvRXS1tshpEDRWzmXgV8ENNZ": [],
   "2griikJDBj2uJnjZ47s86tRn1XVTrLu2hMGS5UZto4sf": [
    {
+    "created_at": "2026-12-08T03:05:15Z",
+    "creation_tx": "5FFhoKZMooXXWSV8BH9AYnTcEQvHvFAziV7aafkuGf8b5yvErcfogXppbwYKu7RVqe8L1Tzk8DjLgzWxUf9iBJxK",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "2X7SGwAGeDypRDmD7WwFJX7SZCXScCwF4Ftkc3rcpump"
+   },
+   {
     "created_at": "2026-12-06T03:49:11Z",
     "creation_tx": "QStxCY1th7LavCjXppsA2Yowo7aVVB8zWJvN1SoRwPPLvdHuByi5DLeC3Qp6aaD7aFJ4Lu4rPbvxyQHT2LNtgmh",
     "in_archive": false,
     "is_case": false,
     "token_mint": "2nvLJY97QUnCnXXNXyYP8oJX6eqfiTbZ2N9vbFnzpump"
+   },
+   {
+    "created_at": "2026-12-08T03:08:53Z",
+    "creation_tx": "5XgCDFAPV8zxCTbPBPPG4aJtZFESxHSk8JjRVeUrMmGn2NSa2KbqhbcM3W3tNvaRYGHL8GuXM8psLELKGVDdiJ9m",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "2pGNbsPTru5foLpKCHUJuTtGjBF8JNGHmFHY4YqkSg3S"
    },
    {
     "created_at": "2026-12-07T08:03:15Z",
@@ -1553,11 +1603,39 @@
     "token_mint": "8X3Dm9aA6D7FrqjZjKywZQahrM67TxkjsVWhQG9jJDVE"
    },
    {
+    "created_at": "2026-12-08T02:23:33Z",
+    "creation_tx": "4PoUCYTAe6rVM3PMjGZnzrPL35kVKW6gHcAXnKHfmZskrNh6vFfDqdmYBV7pNms6weGiLrUfucAuSLrLR2gghmsy",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "8cMwKgGVzjD3LUfPsTutFdHEFpGwXmUCodx7jyJ568QC"
+   },
+   {
+    "created_at": "2026-12-08T05:44:03Z",
+    "creation_tx": "2fQKZBMMwpv5hVengDVEh4pbj7N4MU2m4VTMMcpYfKhaVydmX8tBLrkbeWL6PzPWHocfoHJNAUgXv97VqRFSnusE",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "9UHnonLt8R1YbTnL2Z2ZZ5BJQYpGaqrjF2nv5uChpump"
+   },
+   {
     "created_at": "2026-12-06T09:50:35Z",
     "creation_tx": "5Dv4qBq69HS4U4ziL1HebD8are4VjXnXxizaJEMFxNxrrXLUh2a78njmsDnuUuUG33PEF6FGio89hDnVJmQuc3Yh",
     "in_archive": false,
     "is_case": false,
     "token_mint": "AArFANrMwrVGr2UT5HSkKgwYaa9mCmvxqtuY77si4Abb"
+   },
+   {
+    "created_at": "2026-12-08T05:26:45Z",
+    "creation_tx": "5MwEV1sgggCQmWbAALykECUAjvPBBx26PtbzBZusjdsNzKwgwx7b1MFtWj4EFMqUaaTkhFCWPVKDg3NviyZNCdwz",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "AaQw973uKwZKYzTxkEfBJARwKrjid9ABxbbS8c2MS2ck"
+   },
+   {
+    "created_at": "2026-12-08T07:26:53Z",
+    "creation_tx": "622wkn7n87vvAQj6mtKErqH9S8iVxQg7QDZFD3HM9iEnWcG7kyPDpGQSMphtV3GByF6SuPEhpov2TgeVFMeCKAhM",
+    "in_archive": false,
+    "is_case": false,
+    "token_mint": "B1F8EzfQKU6skKpPRE3jk6WXd1Hm11BFdnUubNKcpump"
    },
    {
     "created_at": "2026-12-07T04:04:02Z",
@@ -1791,6 +1869,7 @@
     "token_mint": "288rk6VPQdr81PbnNiezTScAnDCM6ZQrdCLAJ5mNjLGe"
    }
   ],
+  "6Yqd6Sq1JYSTGWWRg46c8V5NsMJDdd2tdezZqLrgSRGb": [],
   "6s85Pgnzior5LcA9UyctYndAv6n1aGy9E19ybHY8pufj": [],
   "71XJbC9wvyS7KKBRhbnwi3BV4fRTdZVC6MqN3sNqcB4P": [
    {
@@ -1844,6 +1923,7 @@
    }
   ],
   "883AnESJiUVzCnwowgaWCpXp4EGsK4JMVzUUUcjSSs62": [],
+  "8BKZoysNHaJCjUX9ZfCyPBK8KXxKJQHG19N4hY8mv1Ye": [],
   "8U4BvrS1QAGzE1cDVUx9CCCrhPgt87yFDnD9s6G8GWRn": [],
   "9AhKqLR67hwapvG8SA2JFXaCshXc9nALJjpKaHZrsbkw": [
    {
@@ -4039,7 +4119,7 @@
    }
   ]
  },
- "generated_at": "2026-12-08T08:16:15Z",
+ "generated_at": "2026-12-08T10:14:57Z",
  "source": "blacklist.py (cases + case_creators + families + creator_tokens in data/graveyard.db)",
- "wallet_count": 73
+ "wallet_count": 75
 }
