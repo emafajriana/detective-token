@@ -551,6 +551,82 @@ def gather(conn, now_utc):
             "d": case["dex_id"],
             "c": (case["birth"] or "")[:10] or None,
         }
+
+    # ---- Creator warning data (step 22) -------------------------
+    # Step 14's creator warning only fired on the live-lookup
+    # path (archive misses): the search index carried no creator
+    # wallets for non-case pools, so a tracked token whose
+    # creator is a known serial deployer (e.g. Poppy, created by
+    # the blacklisted CLAUDIA/ACTG dev) rendered with no warning
+    # at all. Two blobs close the gap:
+    #  * search_pool_creators: pool address -> [token creator,
+    #    pool creator] for every tracked pool poolcreators.py
+    #    has resolved, so an archive hit can name its creators.
+    #  * creator_warn: wallet -> warning context for every
+    #    wallet tied to a confirmed case (case_creators union
+    #    blacklist — the same union the early-warning section
+    #    uses): case count, death count, a family label, and
+    #    example case symbols for the banner text.
+    g["search_pool_creators"] = {}
+    try:
+        for pool_addr, tok_w, pool_w in conn.execute(
+                "SELECT pool_address, token_creator, pool_creator"
+                " FROM pool_creators"):
+            if tok_w or pool_w:
+                g["search_pool_creators"][pool_addr] = [tok_w, pool_w]
+    except sqlite3.OperationalError:
+        pass  # poolcreators.py has not run on this DB yet
+    warn = {}
+    try:
+        for wallet, case_ids_json, fam_json in conn.execute(
+                "SELECT wallet, case_ids, family_labels"
+                " FROM blacklist"):
+            entry = warn.setdefault(
+                wallet, {"case_ids": set(), "families": []})
+            try:
+                entry["case_ids"].update(
+                    int(c) for c in json.loads(case_ids_json))
+            except ValueError:
+                pass
+            try:
+                for fam in json.loads(fam_json):
+                    if fam and fam not in entry["families"]:
+                        entry["families"].append(fam)
+            except ValueError:
+                pass
+    except sqlite3.OperationalError:
+        pass  # blacklist.py has not run on this DB yet
+    for case in cases:
+        for wallet in (case["creators"].get("token_creator"),
+                       case["creators"].get("pool_creator")):
+            if not wallet:
+                continue
+            entry = warn.setdefault(
+                wallet, {"case_ids": set(), "families": []})
+            entry["case_ids"].add(case["id"])
+            fam = g["family_of"].get(case["id"])
+            if fam and fam not in entry["families"]:
+                entry["families"].append(fam)
+    kind_of = {c["id"]: c["kind"] for c in cases}
+    symbol_of = {c["id"]: (c["features"].get("identity") or {}).get(
+        "base_symbol") or c["name"] for c in cases}
+    g["creator_warn"] = {}
+    for wallet, entry in warn.items():
+        ids = sorted(entry["case_ids"])
+        if not ids:
+            continue
+        symbols = []
+        for cid in ids:
+            sym = symbol_of.get(cid)
+            if sym and sym not in symbols:
+                symbols.append(sym)
+        g["creator_warn"][wallet] = {
+            "n": len(ids),
+            "d": sum(1 for cid in ids
+                     if kind_of.get(cid) == "death"),
+            "f": entry["families"][0] if entry["families"] else None,
+            "s": symbols[:3],
+        }
     return g
 
 
@@ -691,6 +767,8 @@ LOOKUP_ENDPOINT = "https://detective-token-lookup.xfirlix.workers.dev"
 SEARCH_JS = r"""
 var DT_POOLS = __POOLS_JSON__;
 var DT_CASES = __CASES_JSON__;
+var DT_POOL_CREATORS = __POOL_CREATORS_JSON__;
+var DT_CREATOR_WARN = __CREATOR_WARN_JSON__;
 var DT_CANDS = __CANDS__;
 var DT_LOOKUP_ENDPOINT = __LOOKUP_ENDPOINT__;
 var ArchiveSearch = (function () {
@@ -713,8 +791,12 @@ var ArchiveSearch = (function () {
     var recs = [], seen = {};
     DT_POOLS.forEach(function (r) {
       var rec = {p: r[0], m: r[1], s: r[2], q: r[3], d: r[4], c: r[5], st: r[6]};
+      var pcx = DT_POOL_CREATORS[rec.p];
+      if (pcx) { rec.tc = pcx[0]; rec.pc = pcx[1]; }
       var cs = DT_CASES[rec.p];
-      if (cs) { rec.k = cs.k; rec.df = cs.df; rec.ra = cs.ra; rec.f = cs.f; rec.tc = cs.tc; rec.pc = cs.pc; }
+      if (cs) { rec.k = cs.k; rec.df = cs.df; rec.ra = cs.ra; rec.f = cs.f;
+                if (cs.tc) rec.tc = cs.tc;
+                if (cs.pc) rec.pc = cs.pc; }
       recs.push(rec); seen[rec.p] = 1;
     });
     Object.keys(DT_CASES).forEach(function (addr) {
@@ -772,6 +854,57 @@ var ArchiveSearch = (function () {
     return '<div class="warnbanner red"><strong>WARNING — before you buy:</strong> ' +
       "this token has a death record in our archive: " + bits.join("; ") +
       ". Think twice before putting money into a token with this history.</div>";
+  }
+  // Step 22: creator warning for archive hits. A tracked token
+  // that is not itself a case still inherits a warning when one
+  // of its resolved creator wallets (the DT_POOL_CREATORS
+  // export) is tied to confirmed cases (DT_CREATOR_WARN) — the
+  // same check renderLive() runs for archive misses. The worst
+  // matching wallet (most deaths, then most cases) speaks for
+  // the group.
+  function creatorSignals(g) {
+    var best = null;
+    g.pools.forEach(function (rec) {
+      [rec.tc, rec.pc].forEach(function (w) {
+        if (!w) return;
+        var info = DT_CREATOR_WARN[w];
+        if (!info) return;
+        if (!best || info.d > best.info.d ||
+            (info.d === best.info.d && info.n > best.info.n)) {
+          best = {wallet: w, info: info};
+        }
+      });
+    });
+    return best;
+  }
+  function creatorBanner(hit) {
+    var info = hit.info;
+    var syms = (info.s && info.s.length) ? info.s : ["another token"];
+    var named = syms.slice(0, 2).map(function (s) {
+      return esc(s);
+    }).join(" and ");
+    var record;
+    if (info.d > 0) {
+      record = " — " + info.d +
+        (info.d === 1 ? " confirmed death" : " confirmed deaths") +
+        " in our archive";
+      if (info.n > info.d) {
+        record += " (" + info.n + " confirmed cases in total)";
+      }
+    } else {
+      record = " — " + info.n +
+        (info.n === 1 ? " confirmed case" : " confirmed cases") +
+        " in our archive (a token that died and came back)";
+    }
+    var famBit = info.f
+      ? ' (family <span class="famtag">' + esc(info.f) + "</span>)" : "";
+    return '<div class="warnbanner amber"><strong>WARNING — ' +
+      "before you buy:</strong> this token's developer has a " +
+      "death record in our archive: the same creator wallet " +
+      '<span class="mono" title="' + esc(hit.wallet) + '">' +
+      esc(short(hit.wallet)) + "</span> also created " + named +
+      record + famBit + ". A developer whose token died before " +
+      "can let another one die — think twice before buying.</div>";
   }
   function score(rec, q, ql) {
     if (rec.m && rec.m === q) return 0;
@@ -847,6 +980,10 @@ var ArchiveSearch = (function () {
         else { truncated = true; }
       });
       var banner = archiveBanner(groupSignals(g));
+      if (!banner) {
+        var chit = creatorSignals(g);
+        if (chit) banner = creatorBanner(chit);
+      }
       var head = '<div class="hit">';
       if (banner && gi === 0) topBanner = banner;
       if (banner && gi > 0) head += banner;
@@ -2250,9 +2387,17 @@ def render(g):
     cases_json = json.dumps(
         g["search_cases"], separators=(",", ":"),
         ensure_ascii=True).replace("</", "<\\/")
+    pcreators_json = json.dumps(
+        g["search_pool_creators"], separators=(",", ":"),
+        ensure_ascii=True).replace("</", "<\\/")
+    cwarn_json = json.dumps(
+        g["creator_warn"], separators=(",", ":"),
+        ensure_ascii=True).replace("</", "<\\/")
     script = (SEARCH_JS
               .replace("__POOLS_JSON__", pools_json)
               .replace("__CASES_JSON__", cases_json)
+              .replace("__POOL_CREATORS_JSON__", pcreators_json)
+              .replace("__CREATOR_WARN_JSON__", cwarn_json)
               .replace("__CANDS__", str(g["candidates_total"]))
               .replace("__LOOKUP_ENDPOINT__",
                        json.dumps(LOOKUP_ENDPOINT))) + DETAIL_JS
