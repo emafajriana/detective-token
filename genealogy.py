@@ -194,13 +194,13 @@ def name_style(symbol):
     return f"{case}-{digits}-len{len(symbol)}"
 
 
-def seed_token_of(evidence):
-    """Intake cases record candidate_origin 'token_pools:<base token>' —
-    the token whose pool list surfaced this pool, i.e. its base token."""
-    origin = (evidence or {}).get("candidate_origin") or ""
-    if origin.startswith("token_pools:"):
-        return origin.split(":", 1)[1]
-    return None
+def candidate_columns(conn):
+    """Column names of history_candidates (empty set if the table does
+    not exist yet). The base_token / quote_token columns were added
+    after the first intake runs, so identity lookups must tolerate
+    their absence on an un-migrated DB."""
+    return {r[1] for r in conn.execute(
+        "PRAGMA table_info(history_candidates)")}
 
 # ---------------------------------------------------------------------------
 # Feature extraction
@@ -231,23 +231,35 @@ def load_case_rows(conn):
                 pool))
             case["identity_source"] = "pools table (poller archive)"
         else:
+            # The intake records the pool's OWN base/quote token
+            # addresses (from the CoinGecko pool relationships) in
+            # history_candidates. The candidate_origin seed token is
+            # NEVER used as the base token: a token's pool list also
+            # contains pools where that token is only the QUOTE asset,
+            # and filing those under the seed misattributes the death
+            # to the quote token. Unknown base mint stays None (the
+            # pool-detail enrichment in build_features may still fill
+            # it from the pool's own relationships).
+            cols = candidate_columns(conn)
+            bt = "base_token" if "base_token" in cols else "NULL"
+            qt = "quote_token" if "quote_token" in cols else "NULL"
             cand = conn.execute(
-                "SELECT base_symbol, quote_symbol, name, dex_id,"
-                " pool_created_at FROM history_candidates"
+                f"SELECT {bt}, {qt}, base_symbol, quote_symbol, name,"
+                " dex_id, pool_created_at FROM history_candidates"
                 " WHERE pool_address = ?", (addr,)).fetchone()
             case["identity"] = {
-                "base_token": seed_token_of(case["evidence"]),
-                "quote_token": None,
-                "base_symbol": cand[0] if cand else None,
-                "quote_symbol": cand[1] if cand else None,
-                "name": cand[2] if cand else None,
-                "dex_id": cand[3] if cand else None,
-                "pool_created_at": (cand[4] if cand else None)
+                "base_token": cand[0] if cand else None,
+                "quote_token": cand[1] if cand else None,
+                "base_symbol": cand[2] if cand else None,
+                "quote_symbol": cand[3] if cand else None,
+                "name": cand[4] if cand else None,
+                "dex_id": cand[5] if cand else None,
+                "pool_created_at": (cand[6] if cand else None)
                 or case["evidence"].get("pool_created_at"),
             }
             case["identity_source"] = (
-                "history_candidates table (detector intake); base token "
-                "from case evidence candidate_origin")
+                "history_candidates table (detector intake); base/quote "
+                "token from the pool's recorded base_token/quote_token")
         rows.append(case)
     return rows
 
@@ -376,8 +388,13 @@ def build_features(conn, case, mode, cached, stats):
             detail = None
         time.sleep(poller.SLEEP_BETWEEN_CALLS_S)
     if detail:
-        for key in ("base_token", "quote_token", "dex_id",
-                    "pool_created_at"):
+        # The pool-detail response carries the pool's OWN base/quote
+        # token relationships — authoritative pool data — so it
+        # overwrites any stored base/quote token, not just fills gaps.
+        for key in ("base_token", "quote_token"):
+            if detail.get(key):
+                ident[key] = detail[key]
+        for key in ("dex_id", "pool_created_at"):
             if not ident.get(key) and detail.get(key):
                 ident[key] = detail[key]
         if created_dt is None:

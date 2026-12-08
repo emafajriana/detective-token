@@ -203,6 +203,8 @@ CREATE TABLE IF NOT EXISTS history_candidates (
     discovered_at   TEXT NOT NULL,
     name            TEXT,
     dex_id          TEXT,
+    base_token      TEXT,
+    quote_token     TEXT,
     base_symbol     TEXT,
     quote_symbol    TEXT,
     last_checked_at TEXT
@@ -211,14 +213,18 @@ CREATE TABLE IF NOT EXISTS history_candidates (
 
 
 def ensure_candidate_columns(conn):
-    """history_candidates may already exist from the first step-3 run
-    without the rotation column; add any missing column in place."""
+    """history_candidates may already exist from an earlier run
+    without the rotation column or the base/quote token columns;
+    add any missing column in place."""
     cols = {r[1] for r in conn.execute(
         "PRAGMA table_info(history_candidates)")}
-    if cols and "last_checked_at" not in cols:
-        conn.execute("ALTER TABLE history_candidates"
-                     " ADD COLUMN last_checked_at TEXT")
-        poller.commit_retry(conn)
+    if not cols:
+        return
+    for col in ("last_checked_at", "base_token", "quote_token"):
+        if col not in cols:
+            conn.execute("ALTER TABLE history_candidates"
+                         f" ADD COLUMN {col} TEXT")
+    poller.commit_retry(conn)
 
 
 def parse_ts(text):
@@ -487,7 +493,14 @@ def run_candidate_intake(conn, mode, detected_at):
     pool that is at least HIST_MIN_AGE_DAYS old and unknown to both the
     archive and the candidates table into history_candidates. Stops
     cleanly on HTTP 429 (recorded in the stats), like the poller.
-    Returns a stats dict."""
+    Returns a stats dict.
+
+    A token's pool list contains every pool TOUCHING that token —
+    including pools where the seed is only the QUOTE asset. The
+    source string records provenance only (which list surfaced the
+    pool); the candidate's base/quote token addresses are recorded
+    from the pool's own data (parse_pool's base_token / quote_token
+    relationships), never assumed from the seed."""
     now = datetime.now(timezone.utc)
     cutoff = now - timedelta(days=HIST_MIN_AGE_DAYS)
     seeds = pick_seed_tokens(conn, now)
@@ -531,11 +544,13 @@ def run_candidate_intake(conn, mode, detected_at):
                 conn.execute(
                     "INSERT OR IGNORE INTO history_candidates"
                     " (pool_address, pool_created_at, source,"
-                    " discovered_at, name, dex_id, base_symbol,"
-                    " quote_symbol) VALUES (?,?,?,?,?,?,?,?)",
+                    " discovered_at, name, dex_id, base_token,"
+                    " quote_token, base_symbol, quote_symbol)"
+                    " VALUES (?,?,?,?,?,?,?,?,?,?)",
                     (addr, pool["pool_created_at"],
                      f"token_pools:{token}", detected_at, pool["name"],
-                     pool["dex_id"], pool["base_symbol"],
+                     pool["dex_id"], pool["base_token"],
+                     pool["quote_token"], pool["base_symbol"],
                      pool["quote_symbol"]))
                 known.add(addr)
                 stats["new_candidates"] += 1
@@ -623,17 +638,45 @@ def analyse_candles(candles):
     return events
 
 
+def pool_base_identity(conn, addr):
+    """The pool's ACTUAL base token (mint, symbol) as recorded in pool
+    data: the archive pools row when the poller knows the pool, else
+    the base_token / base_symbol the intake recorded from the pool's
+    own CoinGecko relationships. (None, None) when neither source
+    knows the base mint — callers must not guess one (e.g. from the
+    candidate's seed token, which may be the pool's QUOTE asset)."""
+    row = conn.execute(
+        "SELECT base_token, base_symbol FROM pools WHERE address = ?",
+        (addr,)).fetchone()
+    if row and row[0]:
+        return row[0], row[1]
+    cols = {r[1] for r in conn.execute(
+        "PRAGMA table_info(history_candidates)")}
+    if "base_token" in cols:
+        row = conn.execute(
+            "SELECT base_token, base_symbol FROM history_candidates"
+            " WHERE pool_address = ?", (addr,)).fetchone()
+        if row and row[0]:
+            return row[0], row[1]
+    return None, None
+
+
 def run_leg_b(conn, mode, detected_at):
     """Fetch daily OHLCV for the oldest pools; persist history cases.
     Returns (checked, api_calls, new_deaths, new_resurrections,
-    stop_note, checked_candidates) where checked_candidates counts the
-    pools that came from the step-3 intake rather than the archive.
+    stop_note, checked_candidates, skipped_unknown_base) where
+    checked_candidates counts the pools that came from the step-3
+    intake rather than the archive, and skipped_unknown_base counts
+    case events NOT filed because the pool's actual base token could
+    not be determined from pool data (a case is filed only under its
+    pool's base token, never under the seed that surfaced the pool).
     Stops cleanly on HTTP 429, like the poller does."""
     now = datetime.now(timezone.utc)
     candidates = pick_history_candidates(conn, now)
     checked = api_calls = 0
     checked_candidates = 0
     new_deaths = new_resurrections = 0
+    skipped_unknown_base = 0
     stop_note = ""
     for idx, (addr, created, origin) in enumerate(candidates):
         if idx:
@@ -673,12 +716,22 @@ def run_leg_b(conn, mode, detected_at):
             continue
         endpoint = ("GET https://pro-api.coingecko.com" + path
                     + f"?aggregate=1&limit={HIST_CANDLES}&currency=usd")
+        base_token, base_symbol = pool_base_identity(conn, addr)
         for ev in analyse_candles(candles):
+            if base_token is None:
+                skipped_unknown_base += 1
+                print(f"  leg B: {addr} {ev['kind']} case skipped — "
+                      "pool base token unknown (not recorded in pools "
+                      "or history_candidates); refusing to file it "
+                      "under the candidate seed token")
+                continue
             stretch = ev["stretch"]
             dead_from, dead_to = stretch[0]["ts"], stretch[-1]["ts"]
             evidence = {
                 "source": endpoint,
                 "candidate_origin": origin,
+                "base_token": base_token,
+                "base_symbol": base_symbol,
                 "pool_created_at": created,
                 "candle_window": {"first": candles[0]["ts"],
                                   "last": candles[-1]["ts"],
@@ -717,7 +770,7 @@ def run_leg_b(conn, mode, detected_at):
         poller.commit_retry(conn)
     poller.commit_retry(conn)
     return (checked, api_calls, new_deaths, new_resurrections, stop_note,
-            checked_candidates)
+            checked_candidates, skipped_unknown_base)
 
 # ---------------------------------------------------------------------------
 # Run orchestration
@@ -733,10 +786,14 @@ def run_detect(conn, mode):
     counts, a_deaths, a_res = run_leg_a(conn, started)
     intake = run_candidate_intake(conn, mode, started)
     (checked, api_calls, b_deaths, b_res, stop_note,
-     checked_candidates) = run_leg_b(conn, mode, started)
+     checked_candidates, b_skipped) = run_leg_b(conn, mode, started)
     stop_notes = [n for n in (intake["stop_note"], stop_note) if n]
     if stop_notes:
         status, note = "rate_limited", " | ".join(stop_notes)
+    if b_skipped:
+        skip_note = (f"skipped {b_skipped} leg-B case(s): pool base "
+                     "token unknown, not filed under the seed token")
+        note = " | ".join(n for n in (note, skip_note) if n)
     total_cases = conn.execute("SELECT COUNT(*) FROM cases").fetchone()[0]
     total_res = conn.execute(
         "SELECT COUNT(*) FROM cases WHERE kind = 'resurrection'"
@@ -758,6 +815,7 @@ def run_detect(conn, mode):
         "b_checked": checked, "api_calls": api_calls,
         "b_checked_candidates": checked_candidates,
         "b_deaths": b_deaths, "b_res": b_res,
+        "b_skipped": b_skipped,
         "total_cases": total_cases, "total_res": total_res,
     }
 
@@ -784,6 +842,8 @@ def print_summary(s):
           f"from intake: {s['b_checked_candidates']})")
     print(f"  new death cases:    {s['b_deaths']}")
     print(f"  new resurrections:  {s['b_res']}")
+    print(f"  cases skipped:      {s['b_skipped']} "
+          "(pool base token unknown)")
     print(f"cases in DB total:    {s['total_cases']} "
           f"(resurrections: {s['total_res']})")
     print(f"status:               {s['status']}")
