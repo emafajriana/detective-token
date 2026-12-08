@@ -35,22 +35,27 @@ The scope is deliberately narrow: this is not a general new-token scanner.
 Newborns are archived as raw material, and flagged at birth only when they
 strongly match a known serial-launcher family.
 
-## Verified results (as of 5 Dec 2026, 19:48 WIB)
+## Verified results (as of 8 Dec 2026, 16:31 WIB)
 
 All figures below are read from the live database — nothing is hand-typed.
 The pipeline keeps running (patrol every 30 minutes, detector every
 2 hours), so the counts keep moving after this date stamp:
 
-- **6,232** Solana pools archived, **8,512** patrol snapshots stored
-- **1,060** historical candidates queued for death checks (823 checked)
-- **48 confirmed cases: 36 deaths and 12 resurrections**
-- **3 families** reconstructed (39, 7 and 2 member cases)
-- Creator wallets resolved for **48 / 48 cases** (token creator and pool
-  creator for each) via Helius indexed history
-- Developer blacklist: **41 creator wallets**, **132 tokens** those
-  wallets are confirmed to have created — **127 of them still live**
+- **14,152** Solana pools tracked, **63,738** patrol snapshots stored
+- **1,852** historical candidates queued for death checks (all 1,852
+  checked)
+- **98 confirmed cases: 83 deaths and 15 resurrections**
+- **2 families** reconstructed (92 and 2 member cases), joined by
+  **739 family links**; 94 of the 98 cases sit in a family
+- Creator wallets resolved for **95 / 98 cases** (token creator and pool
+  creator for each) via Helius indexed history — the 3 newest cases,
+  detected today, are queued for the next resolution pass
+- **73 distinct creator wallets** behind the resolved cases; the first
+  funder of every one of them has been traced (see "How Solana is used")
+- Developer blacklist: **73 creator wallets**, **378 tokens** those
+  wallets are confirmed to have created — **364 of them still live**
   outside the archive and the case list
-- Archive state: 4,324 active pools, 1,734 fading
+- Archive state: 10,738 active pools, 2,746 fading, 619 dead
 
 ![Dashboard, full page](docs/images/dashboard-full.png)
 
@@ -88,8 +93,8 @@ archive.
 - **Expand**: for every blacklisted wallet, the module enumerates the
   *other* tokens that wallet created (Helius parsed history; a candidate
   is stored only after the creator resolver confirms the wallet really
-  created that mint). As of 5 Dec 2026 (19:48 WIB) that is **132 confirmed
-  tokens**, **127 of them still live** outside our archive and case list — exactly
+  created that mint). As of 8 Dec 2026 (16:31 WIB) that is **378 confirmed
+  tokens**, **364 of them still live** outside our archive and case list — exactly
   the tokens the amber pre-buy warning above exists to catch: new names,
   same developers, old death records.
 
@@ -98,6 +103,34 @@ to a *proven death record* in this archive — not a proven rug pull, a
 word that needs evidence we do not collect. And a wallet *absent* from
 the blacklist is not certified safe; it is simply a wallet this archive
 has no death record for.
+
+## Early warning — catching the next launch before it dies
+
+The blacklist also looks forward. `poolcreators.py` resolves the creator
+wallets of pools that are still alive but *fading* (2,685 of the 2,746
+fading pools currently have both creators resolved), and every fading
+pool whose creator sits on the blacklist — or matches a confirmed case's
+creator — is **flagged** while it is still trading. Wallets behind three
+or more fading or case tokens form a watchlist (183 devs as of this
+writing).
+
+The record so far:
+
+- The **first five pools the system ever flagged have all since been
+  confirmed dead** — the warnings fired while the pools were fading,
+  and every one of them finished dying.
+- On 8 Dec the system caught a known serial deployer in the act:
+  **Poppy**, whose token creator is the same wallet behind the CLAUDIA
+  and ACTG death cases, was flagged **within hours of its birth**.
+- The most recent flag, **WAJ** — created by the wallet behind the
+  CATEGIVING, POORGOAT, CATE and PUSD cases — resolved the other way:
+  flagged while fading, it has since climbed back to active, and no
+  pool is flagged as of this writing.
+
+A flag is a warning, not a verdict: it says "this live pool's creator
+has a death record", nothing more. Flagged pools can recover — Poppy
+and WAJ both did — which is why the archive only calls a pool dead
+after the sustained collapse described above.
 
 ## Architecture
 
@@ -110,6 +143,8 @@ is not committed to this repo).
 | `poller.py` | Patroli | Snapshots new + trending Solana pools from CoinGecko on a 30-minute cycle |
 | `detect.py` | Deteksi | Classifies pools from own snapshots; checks older pools' daily OHLCV history for death / resurrection patterns |
 | `devtrack.py` | Investigasi | Resolves each case's token-creator and pool-creator wallets from Solana chain data (Helius parsed history, public RPC fallback) |
+| `fundtrack.py` | Investigasi | Walks each creator wallet's funding history back to its first funder — the rotation-resistant corroborating signal |
+| `poolcreators.py` | Investigasi | Resolves creators for still-fading pools and exports the early-warning flags + dev watchlist |
 | `genealogy.py` | Investigasi | Profiles each case, scores pairwise family signals, groups families; can flag a newborn that matches a known family |
 | `blacklist.py` | — | Rebuilds the developer blacklist from the case archive (pure SQL) and enumerates every other token those wallets created, so the pre-buy warning can fire on live tokens |
 | `brief.py` | Laporan | Renders the daily brief "Laporan Kuburan" (Bahasa Indonesia + English) from the database — template-driven, every number sourced |
@@ -140,6 +175,7 @@ Requirements: Python 3.10+ (standard library only).
    python3 poller.py once      # one patrol cycle (or: poller.py loop)
    python3 detect.py once      # classify + check history candidates
    python3 devtrack.py once    # resolve creator wallets for cases
+   python3 fundtrack.py once   # trace each creator wallet's first funder
    python3 genealogy.py once   # profile cases, group families
    python3 blacklist.py once   # rebuild the developer blacklist + blacklist.json
    python3 analysis.py once    # archive-wide aggregates
@@ -193,6 +229,16 @@ as a data label:
   so a mismatch never subtracts score and is never reported as "different
   devs". A "family" is measured pattern + on-chain evidence, never a
   claimed identity.
+- Because launchers rotate wallets, the investigation layer also walks
+  each creator wallet's funding history back to its **first funder**
+  (`fundtrack.py` — all 73 creator wallets traced so far). A *shared
+  first funder* is a corroborating family signal, deliberately weighted
+  below the link threshold so it can never join two cases on its own —
+  a funder can be an exchange or a service, so it supports a link, it
+  never proves one. It has already earned its place: the ANSEM/USDC
+  case was created from a *different* wallet than the ANSEM dev's other
+  tokens, and the funder trail — that wallet was funded from the same
+  source as the dev's wallet — is what linked it into the ANSEM family.
 
 ## Attribution
 
