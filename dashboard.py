@@ -66,6 +66,23 @@ filter, aimed forward), and how many WATCHLIST devs stand behind
 three or more fading tokens without being blacklisted. Fading is
 not dead and a watchlist is not a blacklist; the copy says so.
 
+Step 24 makes the search results and the Early Warning rows
+clickable into the same detail overlay the cases use. A non-case
+pool opens a generic panel: identity, venue, detector state, the
+resolved creator wallets with their archive badges, the creator's
+confirmed cases (chips that swap to that case's own panel), and a
+LIVE daily chart — the panel asks the step-14 Worker for the
+pool's daily OHLCV (a `?pool=` route added in this step) and
+draws the volume series in the browser. Case pools in the search
+keep opening their step-17 case panels. Until Firli redeploys the
+Worker with the new route, the chart area degrades to a plain
+"live chart unavailable" note and the rest of the panel works.
+Each Early Warning row opens a panel with the fading pool's
+identity, the dev wallet IN FULL (the rows print it in full too,
+monospaced and wrapping) with a copy button, and the dev's
+confirmed case list, each entry clicking through to that case's
+panel.
+
 Usage:
   python3 dashboard.py once
 
@@ -439,6 +456,7 @@ def gather(conn, now_utc):
     g["early"] = None
     g["blacklist_wallets"] = set()
     g["watchlist_wallets"] = set()
+    g["wallet_cases"] = {}
     try:
         death_wallets = {}
         for wallet, case_ids_json in conn.execute(
@@ -480,8 +498,9 @@ def gather(conn, now_utc):
             for wallet in {tok_w, pool_w} - {None}:
                 by_creator.setdefault(wallet, set()).add(mint)
             ident = conn.execute(
-                "SELECT name, base_symbol FROM pools"
-                " WHERE address = ?", (pool_addr,)).fetchone()
+                "SELECT name, base_symbol, quote_symbol, dex_id"
+                " FROM pools WHERE address = ?",
+                (pool_addr,)).fetchone()
             for wallet, role in ((tok_w, "token creator"),
                                  (pool_w, "pool creator")):
                 if not wallet or wallet not in death_wallets:
@@ -491,6 +510,9 @@ def gather(conn, now_utc):
                     "pool_address": pool_addr,
                     "name": ident[0] if ident else pool_addr,
                     "symbol": ident[1] if ident else None,
+                    "quote": ident[2] if ident else None,
+                    "dex": ident[3] if ident else None,
+                    "state": "fading",
                     "wallet": wallet, "role": role,
                     "case_names": [case_names.get(
                                    c, "a token that already died")
@@ -502,6 +524,29 @@ def gather(conn, now_utc):
                      and len({m for m in mints if m}) >= 3]
         g["blacklist_wallets"] = set(blacklist_wallets)
         g["watchlist_wallets"] = set(watchlist)
+        # Step 24: each flagged dev's confirmed cases, for the
+        # Early Warning detail panels (symbol + dead-since per
+        # case, clicking through to the case's own panel).
+        case_by_id = {c["id"]: c for c in cases}
+        g["wallet_cases"] = {}
+        for wallet, hit in death_wallets.items():
+            entries = []
+            for cid in sorted(hit["case_ids"]):
+                c = case_by_id.get(cid)
+                if c is None:
+                    continue
+                entries.append({
+                    "id": cid,
+                    "name": case_names.get(
+                        cid, "a token that already died"),
+                    "symbol": (c["features"].get("identity")
+                               or {}).get("base_symbol"),
+                    "dead_from": (c["dead_from"] or "")[:10]
+                                 or None,
+                    "kind": c["kind"],
+                })
+            if entries:
+                g["wallet_cases"][wallet] = entries
         g["early"] = {"resolved": covered, "flagged": flagged,
                       "flagged_pools": len({f["pool_address"]
                                              for f in flagged}),
@@ -538,6 +583,7 @@ def gather(conn, now_utc):
             (case["id"],)).fetchone()
         ident = case["features"].get("identity") or {}
         g["search_cases"][case["pool_address"]] = {
+            "id": case["id"],
             "k": case["kind"],
             "df": (case["dead_from"] or "")[:10] or None,
             "ra": (case["revived_at"] or "")[:10] or None,
@@ -610,6 +656,8 @@ def gather(conn, now_utc):
     kind_of = {c["id"]: c["kind"] for c in cases}
     symbol_of = {c["id"]: (c["features"].get("identity") or {}).get(
         "base_symbol") or c["name"] for c in cases}
+    dead_from_of = {c["id"]: (c["dead_from"] or "")[:10] or None
+                    for c in cases}
     g["creator_warn"] = {}
     for wallet, entry in warn.items():
         ids = sorted(entry["case_ids"])
@@ -626,6 +674,12 @@ def gather(conn, now_utc):
                      if kind_of.get(cid) == "death"),
             "f": entry["families"][0] if entry["families"] else None,
             "s": symbols[:3],
+            # Step 24: the wallet's confirmed cases, compact —
+            # the generic pool panel and the Early Warning panel
+            # list them as entries that open the case's panel.
+            "cl": [{"i": cid, "s": symbol_of.get(cid),
+                    "d": dead_from_of.get(cid),
+                    "k": kind_of.get(cid)} for cid in ids],
         }
     return g
 
@@ -690,6 +744,10 @@ h2 { color:#cfe3b8; font-size:1.25rem; border-bottom:1px solid #263325; padding-
 .watch li.clickable { cursor:pointer; }
 .watch li.clickable:hover, .watch li.clickable:focus { border-color:#8fbf6f; outline:none; }
 .whint { color:#8fbf6f; font-size:.78rem; letter-spacing:.06em; }
+.waddr { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:.78rem; word-break:break-all; overflow-wrap:anywhere; }
+.poollist li.clickable { cursor:pointer; }
+.poollist li.clickable:hover, .poollist li.clickable:focus { background:#141b12; outline:none; }
+.poolhint { color:#8fbf6f; font-size:.78rem; letter-spacing:.06em; }
 .wvol { color:#cfe3b8; font-variant-numeric:tabular-nums; }
 .headlines { color:#b9bfa9; }
 .headlines li { margin-bottom:.5rem; }
@@ -769,6 +827,7 @@ var DT_POOLS = __POOLS_JSON__;
 var DT_CASES = __CASES_JSON__;
 var DT_POOL_CREATORS = __POOL_CREATORS_JSON__;
 var DT_CREATOR_WARN = __CREATOR_WARN_JSON__;
+var DT_WATCHLIST = __WATCHLIST_JSON__;
 var DT_CANDS = __CANDS__;
 var DT_LOOKUP_ENDPOINT = __LOOKUP_ENDPOINT__;
 var ArchiveSearch = (function () {
@@ -794,7 +853,7 @@ var ArchiveSearch = (function () {
       var pcx = DT_POOL_CREATORS[rec.p];
       if (pcx) { rec.tc = pcx[0]; rec.pc = pcx[1]; }
       var cs = DT_CASES[rec.p];
-      if (cs) { rec.k = cs.k; rec.df = cs.df; rec.ra = cs.ra; rec.f = cs.f;
+      if (cs) { rec.k = cs.k; rec.df = cs.df; rec.ra = cs.ra; rec.f = cs.f; rec.cid = cs.id;
                 if (cs.tc) rec.tc = cs.tc;
                 if (cs.pc) rec.pc = cs.pc; }
       recs.push(rec); seen[rec.p] = 1;
@@ -803,7 +862,7 @@ var ArchiveSearch = (function () {
       if (seen[addr]) return;
       var cs = DT_CASES[addr];
       recs.push({p: addr, m: cs.m, s: cs.s, q: cs.q, d: cs.d, c: cs.c, st: null,
-                 k: cs.k, df: cs.df, ra: cs.ra, f: cs.f, tc: cs.tc, pc: cs.pc});
+                 k: cs.k, df: cs.df, ra: cs.ra, f: cs.f, tc: cs.tc, pc: cs.pc, cid: cs.id});
     });
     return recs;
   }
@@ -821,6 +880,165 @@ var ArchiveSearch = (function () {
       }
     });
   });
+  // Step 24: clickable pool cards. Every rendered pool line
+  // registers a normalized record here; the click opens the
+  // generic detail panel (detail-pool) inside the shared overlay.
+  // Case pools do not register — they open their pre-rendered
+  // step-17 case panels via openDetail(caseId), unchanged.
+  var WATCHSET = {};
+  (DT_WATCHLIST || []).forEach(function (w) { WATCHSET[w] = 1; });
+  var REG = [];
+  function reg(o) { REG.push(o); return REG.length - 1; }
+  function walletBadgeJs(w) {
+    if (!w) return "";
+    if (DT_CREATOR_WARN[w]) {
+      return ' <span class="badge b-blacklist">blacklist — death record</span>';
+    }
+    if (WATCHSET[w]) {
+      return ' <span class="badge b-watchlist">watchlist dev</span>';
+    }
+    return "";
+  }
+  function addrRowJs(label, address) {
+    if (!address) {
+      return "<dt>" + esc(label) + '</dt><dd><span class="dim">not resolved</span></dd>';
+    }
+    return "<dt>" + esc(label) + '</dt><dd><span class="addrrow">' + esc(address) +
+      '</span><button class="copybtn" data-copy="' + esc(address) +
+      '" onclick="copyText(this)">copy</button></dd>';
+  }
+  function walletRowJs(label, wallet) {
+    if (!wallet) {
+      return "<dt>" + esc(label) + '</dt><dd><span class="dim">not resolved</span></dd>';
+    }
+    return "<dt>" + esc(label) + '</dt><dd><span class="addrrow">' + esc(wallet) +
+      "</span>" + walletBadgeJs(wallet) +
+      '<button class="copybtn" data-copy="' + esc(wallet) +
+      '" onclick="copyText(this)">copy</button></dd>';
+  }
+  function casesRowJs(label, wallet) {
+    var info = wallet ? DT_CREATOR_WARN[wallet] : null;
+    if (!info || !info.cl || !info.cl.length) return "";
+    var chips = info.cl.map(function (ce) {
+      var txt = (ce.s || "token") +
+        (ce.k === "resurrection"
+          ? " — died " + (ce.d || "—") + ", rose again"
+          : " — dead since " + (ce.d || "—"));
+      return '<button class="famchip" onclick="openDetail(' + ce.i + ')">' +
+        esc(txt) + "</button>";
+    }).join("");
+    return "<dt>" + esc(label) + '</dt><dd><div class="famchips">' +
+      chips + "</div></dd>";
+  }
+  var chartSeq = 0;
+  function chartUnavailable(box) {
+    box.innerHTML = '<p class="chartcap">Live chart unavailable — ' +
+      "the lookup Worker may need its update deployed, or " +
+      "CoinGecko holds no daily series for this pool yet.</p>";
+  }
+  function drawChart(box, series) {
+    var rows = (series || []).filter(function (r) {
+      return r && isFinite(Number(r[0])) && isFinite(Number(r[5]));
+    }).map(function (r) {
+      return [Number(r[0]), Number(r[4]), Number(r[5])];
+    }).sort(function (a, b) { return a[0] - b[0]; });
+    if (rows.length < 2) { chartUnavailable(box); return; }
+    var W = 560, H = 190, PL = 8, PR = 8, PT = 18, PB = 22;
+    var t0 = rows[0][0], t1 = rows[rows.length - 1][0];
+    var span = Math.max(t1 - t0, 86400);
+    var peakV = 0, peakP = 0;
+    rows.forEach(function (r) {
+      if (r[2] > peakV) peakV = r[2];
+      if (r[1] > peakP) peakP = r[1];
+    });
+    var vmax = peakV * 1.12 || 1, pmax = peakP * 1.12 || 1;
+    var bw = Math.max((W - PL - PR) / rows.length - 1.5, 1);
+    var parts = ['<svg viewBox="0 0 ' + W + " " + H + '" xmlns="http://www.w3.org/2000/svg" role="img">'];
+    rows.forEach(function (r) {
+      var x = PL + (W - PL - PR) * ((r[0] - t0) / span);
+      var bh = (H - PT - PB) * (r[2] / vmax);
+      parts.push('<rect x="' + x.toFixed(1) + '" y="' + (H - PB - bh).toFixed(1) +
+        '" width="' + bw.toFixed(1) + '" height="' + Math.max(bh, r[2] > 0 ? 1 : 0).toFixed(1) +
+        '" fill="#57763c" opacity="0.75"/>');
+    });
+    var coords = rows.map(function (r) {
+      var x = PL + (W - PL - PR) * ((r[0] - t0) / span) + bw / 2;
+      var y = PT + (H - PT - PB) * (1 - r[1] / pmax);
+      return x.toFixed(1) + "," + y.toFixed(1);
+    }).join(" ");
+    parts.push('<polyline points="' + coords + '" fill="none" stroke="#eef0dd" stroke-width="1.4" opacity="0.85"/>');
+    function dlabel(ts) { return new Date(ts * 1000).toISOString().slice(0, 10); }
+    parts.push('<text x="' + PL + '" y="12" fill="#7d8b6d" font-size="9">peak daily volume ' +
+      esc(moneyJs(peakV) || "") + "</text>");
+    parts.push('<text x="' + PL + '" y="' + (H - 6) + '" fill="#7d8b6d" font-size="9">' +
+      esc(dlabel(t0)) + "</text>");
+    parts.push('<text x="' + (W - PR) + '" y="' + (H - 6) + '" fill="#7d8b6d" font-size="9" text-anchor="end">' +
+      esc(dlabel(t1)) + "</text>");
+    parts.push("</svg>");
+    box.innerHTML = parts.join("") +
+      '<p class="chartcap">Daily trading volume (bars) and closing ' +
+      "price (line), last " + rows.length + " days — live from " +
+      "CoinGecko at the moment this panel opened. Data: CoinGecko API.</p>";
+  }
+  function loadChart(poolAddr) {
+    var box = document.getElementById("pool-chart");
+    if (!box) return;
+    var my = ++chartSeq;
+    if (!DT_LOOKUP_ENDPOINT) {
+      box.innerHTML = '<p class="chartcap">Live chart unavailable — ' +
+        "no lookup endpoint is configured for this page.</p>";
+      return;
+    }
+    box.innerHTML = '<p class="chartcap">Loading live daily chart…</p>';
+    var url = DT_LOOKUP_ENDPOINT.replace(/\/+$/, "") +
+      "/?pool=" + encodeURIComponent(poolAddr);
+    var ctrl = (typeof AbortController !== "undefined")
+      ? new AbortController() : null;
+    var timer = ctrl
+      ? setTimeout(function () { ctrl.abort(); }, 12000) : null;
+    fetch(url, ctrl ? {signal: ctrl.signal} : {})
+      .then(function (resp) {
+        if (!resp.ok) throw new Error("http " + resp.status);
+        return resp.json();
+      })
+      .then(function (data) {
+        if (timer) clearTimeout(timer);
+        if (my !== chartSeq) return;
+        var b2 = document.getElementById("pool-chart");
+        if (b2) drawChart(b2, data && data.series);
+      })
+      .catch(function () {
+        if (timer) clearTimeout(timer);
+        if (my !== chartSeq) return;
+        var b3 = document.getElementById("pool-chart");
+        if (b3) chartUnavailable(b3);
+      });
+  }
+  function openPool(idx) {
+    var o = REG[idx];
+    var panel = document.getElementById("detail-pool");
+    if (!o || !panel) return;
+    var h = '<button class="detail-close" onclick="closeDetail()">✕ close</button>';
+    h += '<div style="color:#7d8b6d;letter-spacing:.35em;font-size:.75rem">POOL RECORD</div>';
+    h += "<h3>" + esc(o.name || "Unknown token") + (o.badgeHtml || "") + "</h3><dl>";
+    h += addrRowJs("Token mint (CA)", o.m);
+    h += addrRowJs("Pool address", o.p);
+    if (o.d) h += "<dt>Venue</dt><dd>" + esc(o.d) + "</dd>";
+    if (o.c) h += "<dt>Pool created</dt><dd>" + esc(o.c) + "</dd>";
+    if (o.state) h += "<dt>Detector state</dt><dd>" + esc(o.state) + "</dd>";
+    if (o.extra) h += o.extra;
+    h += "</dl>";
+    h += '<div class="chartbox" id="pool-chart"></div>';
+    h += "<dl>";
+    h += walletRowJs("Token creator", o.tc);
+    h += casesRowJs("Token creator's confirmed cases", o.tc);
+    h += walletRowJs("Pool creator", o.pc);
+    h += casesRowJs("Pool creator's confirmed cases", o.pc);
+    h += "</dl>";
+    panel.innerHTML = h;
+    openDetail("pool");
+    loadChart(o.p);
+  }
   function emptyState(q, extra) {
     var h = '<div class="hit"><h3>Not in the archive yet</h3><p>No archived pool matches <span class="mono">' +
       esc(q) + "</span>. The archive covers every Solana pool the patrol has recorded since 2 Dec 2026 (" +
@@ -946,7 +1164,20 @@ var ArchiveSearch = (function () {
     return {query: q, groups: groups, total: hits.length, tooShort: false};
   }
   function poolLine(rec) {
-    var h = '<li><span class="mono" title="' + esc(rec.p) + '">' + esc(short(rec.p)) + "</span> " + badge(rec) +
+    var clickAttrs, hint;
+    if (rec.k && rec.cid) {
+      clickAttrs = ' class="clickable" role="button" tabindex="0" onclick="openDetail(' +
+        rec.cid + ')" onkeydown="if(event.key===\'Enter\')openDetail(' + rec.cid + ')"';
+      hint = ' <span class="poolhint">full record + chart ›</span>';
+    } else {
+      var oi = reg({name: (rec.s || "?") + " / " + (rec.q || "?"), m: rec.m, p: rec.p,
+                    d: rec.d, c: rec.c, state: rec.st, tc: rec.tc, pc: rec.pc,
+                    badgeHtml: " " + badge(rec)});
+      clickAttrs = ' class="clickable" role="button" tabindex="0" onclick="ArchiveSearch.openPool(' +
+        oi + ')" onkeydown="if(event.key===\'Enter\')ArchiveSearch.openPool(' + oi + ')"';
+      hint = ' <span class="poolhint">details + live chart ›</span>';
+    }
+    var h = "<li" + clickAttrs + '><span class="mono" title="' + esc(rec.p) + '">' + esc(short(rec.p)) + "</span> " + badge(rec) + hint +
       '<br><span class="dim">' + esc(rec.s || "?") + " / " + esc(rec.q || "?") + " · " +
       esc(rec.d || "unknown venue") + (rec.c ? " · pool created " + esc(rec.c) : "") + "</span>";
     if (rec.k) {
@@ -973,6 +1204,7 @@ var ArchiveSearch = (function () {
     return h + "</li>";
   }
   function render(qRaw) {
+    REG = [];
     var r = search(qRaw);
     if (r.tooShort) {
       return '<p class="dim">Paste a full token CA for an exact match, or type at least 2 characters of a symbol or address.</p>';
@@ -1018,6 +1250,7 @@ var ArchiveSearch = (function () {
       {maximumFractionDigits: n < 1 ? 6 : 2});
   }
   function renderLive(data) {
+    REG = [];
     var t = (data && data.token) || {}, pools = (data && data.pools) || [];
     var parts = [];
     // Warning signals first: the token itself a case (defensive —
@@ -1082,14 +1315,26 @@ var ArchiveSearch = (function () {
     var poolsHtml = "";
     pools.forEach(function (p) {
       var rv = moneyJs(p.reserve_usd), vv = moneyJs(p.volume_24h_usd);
-      poolsHtml += '<li><span class="mono" title="' + esc(p.address || "") +
+      var liveBits = [];
+      if (rv) liveBits.push("reserve " + rv);
+      if (vv) liveBits.push("24h volume " + vv);
+      var oi = reg({name: p.name || (t.symbol || "Unknown token"), m: t.address,
+        p: p.address, d: p.dex,
+        c: p.pool_created_at ? String(p.pool_created_at).slice(0, 10) : null,
+        state: "live lookup — not in the archive yet",
+        tc: t.creator, pc: null,
+        extra: liveBits.length
+          ? "<dt>Live reading</dt><dd>" + liveBits.join(" · ") + "</dd>" : ""});
+      poolsHtml += '<li class="clickable" role="button" tabindex="0" onclick="ArchiveSearch.openPool(' +
+        oi + ')" onkeydown="if(event.key===\'Enter\')ArchiveSearch.openPool(' + oi +
+        ')"><span class="mono" title="' + esc(p.address || "") +
         '">' + esc(short(p.address)) + '</span><br><span class="dim">' +
         esc(p.name || "?") + (p.dex ? " · " + esc(p.dex) : "") +
         (rv ? " · reserve " + rv : "") +
         (vv ? " · 24h volume " + vv : "") +
         (p.pool_created_at
           ? " · pool created " + esc(String(p.pool_created_at).slice(0, 10))
-          : "") + "</span></li>";
+          : "") + '</span> <span class="poolhint">details + live chart ›</span></li>';
     });
     var card = head + (poolsHtml
       ? '<ul class="poollist">' + poolsHtml + "</ul>"
@@ -1115,7 +1360,7 @@ var ArchiveSearch = (function () {
     return parts.join("");
   }
   return {search: search, render: render, renderLive: renderLive,
-          renderMiss: renderMiss, count: ALL.length};
+          renderMiss: renderMiss, count: ALL.length, openPool: openPool};
 })();
 (function () {
   var input = document.getElementById("ca-q"), out = document.getElementById("ca-results");
@@ -1709,6 +1954,83 @@ def watch_panel(w, idx):
 
 
 # ---------------------------------------------------------------------------
+# Step 24: Early Warning detail panels. A flagged row opens the
+# same overlay (openDetail('flag-<n>')) with the fading pool's
+# identity, the dev wallet in full with a copy button and its
+# archive badges, and the dev's confirmed cases — each a chip
+# that swaps the overlay to that case's step-17 panel.
+
+def flag_panel(f, idx, g):
+    def addr_row(label, address):
+        if not address:
+            return (f"<dt>{esc(label)}</dt>"
+                    f'<dd><span class="dim">not resolved</span></dd>')
+        return (f"<dt>{esc(label)}</dt><dd>"
+                f'<span class="addrrow">{esc(address)}</span>'
+                f'<button class="copybtn" data-copy="'
+                f'{esc(address)}" onclick="copyText(this)">copy'
+                f"</button></dd>")
+
+    rows = []
+    pair = f["name"]
+    if f["symbol"] or f["quote"]:
+        pair = f'{f["symbol"] or "?"} / {f["quote"] or "?"}'
+    rows.append(("Pair", esc(pair)))
+    if f["dex"]:
+        rows.append(("Venue", esc(f["dex"])))
+    rows.append(("Detector state",
+                 "fading — volume collapsing, death not proven"))
+    dl = "".join(f"<dt>{esc(k)}</dt><dd>{v}</dd>" for k, v in rows)
+
+    wallet = f["wallet"]
+    wallet_dd = (
+        f'<span class="addrrow">{esc(wallet)}</span>'
+        f"{wallet_badges(wallet, g)}"
+        f'<button class="copybtn" data-copy="{esc(wallet)}" '
+        f'onclick="copyText(this)">copy</button>')
+    role_note = (f'Flagged as this pool\'s {esc(f["role"])} — '
+                 f'this wallet already has a death record in the '
+                 f'archive.')
+
+    chips = []
+    for entry in g["wallet_cases"].get(wallet, []):
+        if entry["kind"] == "resurrection":
+            txt = (f'{entry["name"]} — died '
+                   f'{entry["dead_from"] or "—"}, rose again')
+        else:
+            txt = (f'{entry["name"]} — dead since '
+                   f'{entry["dead_from"] or "—"}')
+        chips.append(
+            f'<button class="famchip" '
+            f'onclick="openDetail({entry["id"]})">'
+            f'{esc(txt)}</button>')
+    cases_html = ""
+    if chips:
+        cases_html = (
+            f"<dt>This dev's confirmed cases — tap one for its "
+            f"full record</dt>"
+            f'<dd><div class="famchips">{"".join(chips)}</div></dd>')
+    return (
+        f'<div class="detail-panel" id="detail-flag-{idx}" '
+        f'hidden>\n'
+        f'<button class="detail-close" '
+        f'onclick="closeDetail()">✕ close</button>\n'
+        f'<div class="rip" style="color:#7d8b6d;letter-spacing:.35em;'
+        f'font-size:.75rem">EARLY WARNING</div>\n'
+        f'<h3>{esc(f["name"])} '
+        f'<span class="badge b-fading">fading</span></h3>\n'
+        f"<dl>\n"
+        f'{addr_row("Pool address", f["pool_address"])}\n'
+        f"{dl}\n</dl>\n"
+        f"<dl>\n"
+        f'<dt>Dev wallet ({esc(f["role"])})</dt><dd>{wallet_dd}'
+        f'<div class="dim" style="margin-top:.3rem">'
+        f'{role_note}</div></dd>\n'
+        f"{cases_html}\n</dl>\n"
+        f"</div>")
+
+
+# ---------------------------------------------------------------------------
 # Step 18: plain-language family plots. Everything below is derived
 # at build time from the family signature + family_links rows — no
 # per-family text is written by hand, so the section stays truthful
@@ -2216,7 +2538,8 @@ def render(g):
                  'developer already has a death record in the '
                  'archive. Watchlist devs are not blacklisted: '
                  'their tokens are only fading, three or more of '
-                 'them.</p>')
+                 'them. Tap any flagged pool below to open the '
+                 'dev\'s full record.</p>')
 
         ew_tiles = [
             tile(f'{early["resolved"]:,}', "Fading pools resolved",
@@ -2231,16 +2554,21 @@ def render(g):
         L.append(f'<div class="tiles">{"".join(ew_tiles)}</div>')
         if early["flagged"]:
             items = []
-            for f in early["flagged"]:
+            for i, f in enumerate(early["flagged"]):
                 cases_txt = join_and(f["case_names"]) \
                     if f["case_names"] else "a token that already died"
                 items.append(
-                    f'<li><span class="wname">'
+                    f'<li class="clickable" role="button" tabindex="0"'
+                    f' onclick="openDetail(\'flag-{i}\')"'
+                    f' onkeydown="if(event.key===\'Enter\')'
+                    f'openDetail(\'flag-{i}\')">'
+                    f'<span class="wname">'
                     f'{esc(f["name"])}</span>'
                     f'<span class="wvol">dev '
-                    f'{esc(short_addr(f["wallet"]))} '
+                    f'<span class="waddr">{esc(f["wallet"])}</span> '
                     f'({esc(f["role"])}) — already created '
-                    f'{esc(cases_txt)}</span></li>')
+                    f'{esc(cases_txt)}</span>'
+                    f'<span class="whint">details ›</span></li>')
             L.append(f'<ul class="watch">{"".join(items)}</ul>')
         else:
             L.append('<p style="color:#b9bfa9">No resolved fading '
@@ -2388,6 +2716,15 @@ def render(g):
     if watch_panels:
         panels = f"{panels}\n{watch_panels}" if panels \
             else watch_panels
+    if g["early"] and g["early"]["flagged"]:
+        flag_panels = "\n".join(
+            flag_panel(f, i, g)
+            for i, f in enumerate(g["early"]["flagged"]))
+        panels = f"{panels}\n{flag_panels}" if panels \
+            else flag_panels
+    # Step 24: the generic pool panel is filled client-side by
+    # ArchiveSearch.openPool(); only the empty shell ships.
+    panels += '\n<div class="detail-panel" id="detail-pool" hidden></div>'
     L.append(f'<div id="detail-overlay" hidden>\n{panels}\n</div>')
     L.append("</div>")
     pools_json = json.dumps(
@@ -2402,11 +2739,15 @@ def render(g):
     cwarn_json = json.dumps(
         g["creator_warn"], separators=(",", ":"),
         ensure_ascii=True).replace("</", "<\\/")
+    watchlist_json = json.dumps(
+        sorted(g["watchlist_wallets"]), separators=(",", ":"),
+        ensure_ascii=True).replace("</", "<\\/")
     script = (SEARCH_JS
               .replace("__POOLS_JSON__", pools_json)
               .replace("__CASES_JSON__", cases_json)
               .replace("__POOL_CREATORS_JSON__", pcreators_json)
               .replace("__CREATOR_WARN_JSON__", cwarn_json)
+              .replace("__WATCHLIST_JSON__", watchlist_json)
               .replace("__CANDS__", str(g["candidates_total"]))
               .replace("__LOOKUP_ENDPOINT__",
                        json.dumps(LOOKUP_ENDPOINT))) + DETAIL_JS
