@@ -83,6 +83,20 @@ monospaced and wrapping) with a copy button, and the dev's
 confirmed case list, each entry clicking through to that case's
 panel.
 
+Step 25 extends the live chart to the two remaining panel
+types. Case panels gain a "Live chart — CoinGecko" section
+BELOW the archived key-points chart, which stays untouched and
+is now labeled "Death anatomy — archived summary points"; the
+Early Warning flag panels gain the same live section for the
+flagged pool. All panels share one loader (loadChartInto in the
+search script, reached from openDetail via
+ArchiveSearch.loadLiveChartInto): pre-rendered panels carry a
+.livechart slot with the pool address in data-pool, and the
+chart is fetched when the panel opens. The step-24 bar layout
+also changed from time-proportional x positions to equal slots,
+so a sparse series (a pool only days old) no longer pushes its
+newest bar off the right edge of the chart.
+
 Usage:
   python3 dashboard.py once
 
@@ -798,6 +812,7 @@ footer { margin-top:44px; border-top:1px solid #263325; padding:16px 0 30px; col
 .chartbox { margin-top:14px; background:#0d120c; border:1px solid #263325; border-radius:10px; padding:12px 10px 6px; }
 .chartbox svg { width:100%; height:auto; display:block; }
 .chartcap { color:#8a947f; font-size:.8rem; margin:.45rem 2px .2rem; }
+.chartlabel { color:#aebba0; font-size:.78rem; letter-spacing:.18em; text-transform:uppercase; margin:16px 2px -8px; }
 .famchips { margin-top:6px; display:flex; flex-wrap:wrap; gap:8px; }
 .famchip { background:#1d2a17; color:#cfe3b8; border:1px solid #3a4d33; border-radius:999px; padding:4px 12px; cursor:pointer; font-size:.85rem; }
 .famchip:hover { border-color:#8fbf6f; }
@@ -942,7 +957,7 @@ var ArchiveSearch = (function () {
     }).map(function (r) {
       return [Number(r[0]), Number(r[4]), Number(r[5])];
     }).sort(function (a, b) { return a[0] - b[0]; });
-    if (rows.length < 2) { chartUnavailable(box); return; }
+    if (rows.length < 1) { chartUnavailable(box); return; }
     var W = 560, H = 190, PL = 8, PR = 8, PT = 18, PB = 22;
     var t0 = rows[0][0], t1 = rows[rows.length - 1][0];
     var span = Math.max(t1 - t0, 86400);
@@ -952,17 +967,27 @@ var ArchiveSearch = (function () {
       if (r[1] > peakP) peakP = r[1];
     });
     var vmax = peakV * 1.12 || 1, pmax = peakP * 1.12 || 1;
-    var bw = Math.max((W - PL - PR) / rows.length - 1.5, 1);
+    // Step 25: bars sit in equal slots across the plot width
+    // instead of at time-proportional x positions. With a sparse
+    // series (e.g. 2 days) a time-proportional last bar started
+    // at the right edge and ran off the canvas; slots keep every
+    // bar fully visible at any series length. Rows are already
+    // sorted ascending, so the time order is unchanged.
+    var slotW = (W - PL - PR) / rows.length;
+    // Cap the bar width: a lone day's bar (a young fading pool
+    // may have exactly one daily point on CoinGecko) should not
+    // stretch across the whole plot.
+    var bw = Math.min(Math.max(slotW - 1.5, 1), 120);
     var parts = ['<svg viewBox="0 0 ' + W + " " + H + '" xmlns="http://www.w3.org/2000/svg" role="img">'];
-    rows.forEach(function (r) {
-      var x = PL + (W - PL - PR) * ((r[0] - t0) / span);
+    rows.forEach(function (r, i) {
+      var x = PL + i * slotW + (slotW - bw) / 2;
       var bh = (H - PT - PB) * (r[2] / vmax);
       parts.push('<rect x="' + x.toFixed(1) + '" y="' + (H - PB - bh).toFixed(1) +
         '" width="' + bw.toFixed(1) + '" height="' + Math.max(bh, r[2] > 0 ? 1 : 0).toFixed(1) +
         '" fill="#57763c" opacity="0.75"/>');
     });
-    var coords = rows.map(function (r) {
-      var x = PL + (W - PL - PR) * ((r[0] - t0) / span) + bw / 2;
+    var coords = rows.map(function (r, i) {
+      var x = PL + i * slotW + slotW / 2;
       var y = PT + (H - PT - PB) * (1 - r[1] / pmax);
       return x.toFixed(1) + "," + y.toFixed(1);
     }).join(" ");
@@ -977,13 +1002,21 @@ var ArchiveSearch = (function () {
     parts.push("</svg>");
     box.innerHTML = parts.join("") +
       '<p class="chartcap">Daily trading volume (bars) and closing ' +
-      "price (line), last " + rows.length + " days — live from " +
+      "price (line), last " + rows.length +
+      (rows.length === 1 ? " day" : " days") + " — live from " +
       "CoinGecko at the moment this panel opened. Data: CoinGecko API.</p>";
   }
-  function loadChart(poolAddr) {
-    var box = document.getElementById("pool-chart");
+  // Step 25: one shared live-chart loader for every panel type.
+  // The step-24 generic pool panel passes its #pool-chart box;
+  // pre-rendered case and flag panels carry a .livechart slot
+  // with a data-pool attribute, and openDetail() routes them
+  // through ArchiveSearch.loadLiveChartInto below. chartSeq is
+  // shared, so a load started for a panel the reader has already
+  // left can never write into the panel now on screen.
+  function loadChartInto(box, poolAddr) {
     if (!box) return;
     var my = ++chartSeq;
+    var boxId = box.id;
     if (!DT_LOOKUP_ENDPOINT) {
       box.innerHTML = '<p class="chartcap">Live chart unavailable — ' +
         "no lookup endpoint is configured for this page.</p>";
@@ -1004,15 +1037,22 @@ var ArchiveSearch = (function () {
       .then(function (data) {
         if (timer) clearTimeout(timer);
         if (my !== chartSeq) return;
-        var b2 = document.getElementById("pool-chart");
+        var b2 = document.getElementById(boxId);
         if (b2) drawChart(b2, data && data.series);
       })
       .catch(function () {
         if (timer) clearTimeout(timer);
         if (my !== chartSeq) return;
-        var b3 = document.getElementById("pool-chart");
+        var b3 = document.getElementById(boxId);
         if (b3) chartUnavailable(b3);
       });
+  }
+  function loadChart(poolAddr) {
+    loadChartInto(document.getElementById("pool-chart"), poolAddr);
+  }
+  function loadLiveChartInto(box) {
+    if (!box) return;
+    loadChartInto(box, box.getAttribute("data-pool"));
   }
   function openPool(idx) {
     var o = REG[idx];
@@ -1360,7 +1400,8 @@ var ArchiveSearch = (function () {
     return parts.join("");
   }
   return {search: search, render: render, renderLive: renderLive,
-          renderMiss: renderMiss, count: ALL.length, openPool: openPool};
+          renderMiss: renderMiss, count: ALL.length, openPool: openPool,
+          loadLiveChartInto: loadLiveChartInto};
 })();
 (function () {
   var input = document.getElementById("ca-q"), out = document.getElementById("ca-results");
@@ -1434,6 +1475,13 @@ function openDetail(id) {
   ov.hidden = false;
   ov.scrollTop = 0;
   document.body.style.overflow = "hidden";
+  // Step 25: panels that carry a live-chart slot (cases, early-
+  // warning flags) fetch their live CoinGecko chart on open, via
+  // the shared step-24 loader inside ArchiveSearch.
+  var slot = p.querySelector(".livechart");
+  if (slot && window.ArchiveSearch && ArchiveSearch.loadLiveChartInto) {
+    ArchiveSearch.loadLiveChartInto(slot);
+  }
 }
 function closeDetail() {
   var ov = document.getElementById("detail-overlay");
@@ -1697,10 +1745,27 @@ def detail_panel(case, g):
                     f"pool in its family so far</dd>")
 
     chart = svg_chart(case)
-    if not chart:
+    if chart:
+        # Step 25: the archived key-points chart gets its own
+        # label, so it is never confused with the live chart
+        # below it. The chart itself (svg_chart) is unchanged.
+        chart = ('<p class="chartlabel">Death anatomy — archived '
+                 'summary points</p>\n' + chart)
+    else:
         chart = ('<p class="chartcap">No chart for this pool — '
                  'fewer than two stored volume points exist in '
                  'the archive.</p>')
+    # Step 25: live daily chart for this case's pool, below the
+    # archived chart. The slot carries the pool address and the
+    # shared step-24 loader fills it when the panel opens
+    # (openDetail triggers on .livechart slots).
+    live_chart = (
+        '<p class="chartlabel">Live chart — CoinGecko</p>\n'
+        f'<div class="chartbox livechart" '
+        f'id="live-chart-{case["id"]}" '
+        f'data-pool="{esc(case["pool_address"])}">'
+        '<p class="chartcap">The live daily chart loads when '
+        'this panel opens.</p></div>')
     return (
         f'<div class="detail-panel" id="detail-{case["id"]}" '
         f'hidden>\n'
@@ -1716,6 +1781,7 @@ def detail_panel(case, g):
         f'{addr_row("Pool address", case["pool_address"])}\n'
         f"{dl}\n</dl>\n"
         f"{chart}\n"
+        f"{live_chart}\n"
         f"<dl>\n"
         f'{wallet_row("Token creator", creators.get("token_creator"))}\n'
         f'{wallet_row("Pool creator", creators.get("pool_creator"))}\n'
@@ -2010,6 +2076,16 @@ def flag_panel(f, idx, g):
             f"<dt>This dev's confirmed cases — tap one for its "
             f"full record</dt>"
             f'<dd><div class="famchips">{"".join(chips)}</div></dd>')
+    # Step 25: live daily chart for the flagged pool, same
+    # shared loader as the case panels (openDetail triggers on
+    # .livechart slots when the panel opens).
+    live_chart = (
+        '<p class="chartlabel">Live chart — CoinGecko</p>\n'
+        f'<div class="chartbox livechart" '
+        f'id="live-chart-flag-{idx}" '
+        f'data-pool="{esc(f["pool_address"])}">'
+        '<p class="chartcap">The live daily chart loads when '
+        'this panel opens.</p></div>')
     return (
         f'<div class="detail-panel" id="detail-flag-{idx}" '
         f'hidden>\n'
@@ -2022,6 +2098,7 @@ def flag_panel(f, idx, g):
         f"<dl>\n"
         f'{addr_row("Pool address", f["pool_address"])}\n'
         f"{dl}\n</dl>\n"
+        f"{live_chart}\n"
         f"<dl>\n"
         f'<dt>Dev wallet ({esc(f["role"])})</dt><dd>{wallet_dd}'
         f'<div class="dim" style="margin-top:.3rem">'
