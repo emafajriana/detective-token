@@ -87,6 +87,30 @@ LINK_MIN_SCORE = 4.0
 # wallets do not prove different devs.
 W_SAME_CREATOR = 6.0
 
+# First-funder signal (step 21, fundtrack.py): two cases whose creator
+# wallets were FIRST FUNDED by the same wallet share a funding source
+# one hop up the chain. That is real corroboration — serial launchers
+# who rotate creator wallets often fund them from one place — but it
+# is weaker than a shared creator: first funders are frequently
+# intermediaries (exchanges, launchpad infra, shared services), so a
+# shared funder does NOT prove a shared dev. Weight 3.0 is chosen
+# deliberately BELOW LINK_MIN_SCORE (4.0): this signal can never link
+# two cases on its own; it only counts combined with at least one
+# other (soft) signal. Same asymmetry as creators: different funders
+# add nothing and never subtract.
+W_SAME_FIRST_FUNDER = 3.0
+
+# Hub guard for the funder signal: a first funder that funded MANY
+# distinct creator wallets is an intermediary (exchange, launchpad
+# funding wallet, shared service), not one dev's pot — the same
+# false-family trap as high-degree creator wallets (cf. the Raydium
+# launch-infra wallet among pool creators). Observed distribution
+# when the signal was added (71 creator wallets, 63 funders): 59
+# funders funded exactly 1 wallet, 3 funded exactly 2, and one —
+# 5tzFkiKscXHK5ZXCGbXZxdw7gTjjD1mBwuoFbhUvuAi9 — funded 6. Funders
+# above this cap are excluded from the signal entirely.
+FUNDER_HUB_MAX_WALLETS = 2
+
 # Birth-flag: a newborn is flagged when it IS a known dead family's
 # token (same base token), or its combined signal score against a
 # family signature reaches this bar. Anything weaker is recorded in
@@ -483,6 +507,16 @@ def pair_score(a, b):
     if matched:
         score += W_SAME_CREATOR
         signals.append("same_creator_wallet:" + "+".join(matched))
+    # First funders (fundtrack.py, step 21): the first funder of each
+    # case's creator wallets, attached as feats["funders"]. A shared
+    # funder is corroboration only — W_SAME_FIRST_FUNDER sits below
+    # LINK_MIN_SCORE, so it can never create a link alone (see the
+    # weight's comment). Different funders add nothing.
+    fa_set = set(a.get("funders") or [])
+    fb_set = set(b.get("funders") or [])
+    if fa_set and fb_set and fa_set & fb_set:
+        score += W_SAME_FIRST_FUNDER
+        signals.append("same_first_funder")
     return score, signals
 
 
@@ -680,11 +714,40 @@ def run_genealogy(conn, mode):
                  "pool_creator", "pool_creator_method",
                  "pool_creator_tx", "resolved_at"], row))
 
+    # First funders resolved by fundtrack.py (step 21): map each
+    # creator wallet to its first funder, then attach to each case
+    # the funders of its two creator wallets. Absent table (or an
+    # unresolved wallet) = no funder known for that case.
+    funders_by_wallet = {}
+    if conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table'"
+            " AND name='creator_funders'").fetchone():
+        raw_funders = {}
+        for wallet, funder in conn.execute(
+                "SELECT creator_wallet, first_funder"
+                " FROM creator_funders"):
+            if funder:
+                raw_funders[wallet] = funder
+        wallets_per_funder = {}
+        for funder in raw_funders.values():
+            wallets_per_funder[funder] = \
+                wallets_per_funder.get(funder, 0) + 1
+        funders_by_wallet = {
+            wallet: funder for wallet, funder in raw_funders.items()
+            if wallets_per_funder[funder] <= FUNDER_HUB_MAX_WALLETS}
+
     features = []
     for case in cases:
         feats = build_features(conn, case, mode, cached.get(case["id"]),
                                stats)
         feats["creators"] = creators_by_case.get(case["id"])
+        case_funders = set()
+        creators = feats["creators"] or {}
+        for kind in ("token_creator", "pool_creator"):
+            wallet = creators.get(kind)
+            if wallet and wallet in funders_by_wallet:
+                case_funders.add(funders_by_wallet[wallet])
+        feats["funders"] = sorted(case_funders)
         features.append(feats)
         conn.execute(
             "INSERT INTO case_features (case_id, pool_address,"
