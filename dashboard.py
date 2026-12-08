@@ -106,6 +106,19 @@ value labels and faint gridlines, and a pointer crosshair
 close and volume in a tooltip. The archived "Death anatomy"
 summary chart in case panels is untouched.
 
+Step 28 switches the live chart's timeframe from daily to
+HOURLY (Firli, 2026-12-09: "tf 1h aj" — fetch-on-open stays,
+only the timeframe changes). The loader asks the Worker for
+`?pool=<addr>&tf=1h`; the Worker serves the hourly series and
+echoes `tf` in its response. The renderer adapts to the
+RESPONSE's tf: hourly payloads get date+hour axis ticks and
+tooltips, and if the still-deployed old Worker answers with
+daily data (no tf field), the chart renders with daily labels
+exactly as before — the page never labels daily data hourly.
+The Worker redeploy is Firli's manual step (same click-path
+as step 24); until then the live chart honestly shows daily
+data, and it flips to 1H automatically after the redeploy.
+
 Step 26 ports the approved UI draft's cosmetics (Firli,
 2026-12-09) into this generator: a moonlit graveyard hero —
 a cratered full moon with its glow, stars, low fog, tombstone
@@ -1090,7 +1103,7 @@ var ArchiveSearch = (function () {
   function chartUnavailable(box) {
     box.innerHTML = '<p class="chartcap">Live chart unavailable — ' +
       "the lookup Worker may need its update deployed, or " +
-      "CoinGecko holds no daily series for this pool yet.</p>";
+      "CoinGecko holds no series for this pool yet.</p>";
   }
   // Step 27: the live chart, redesigned to the approved draft
   // (artifact detective-token-chart-draft, approved by Firli
@@ -1109,6 +1122,18 @@ var ArchiveSearch = (function () {
   function fmtDateShort(ts) {
     var d = new Date(ts * 1000);
     return d.getUTCDate() + " " + CH_MONTHS[d.getUTCMonth()];
+  }
+  // Step 28: hourly variants — axis ticks and tooltips carry
+  // the hour so a 1H series is never read as daily.
+  function fmtHour(ts) {
+    var h = new Date(ts * 1000).getUTCHours();
+    return (h < 10 ? "0" : "") + h + ":00";
+  }
+  function fmtDateHourFull(ts) {
+    return fmtDateFull(ts) + " " + fmtHour(ts);
+  }
+  function fmtDateHourShort(ts) {
+    return fmtDateShort(ts) + " " + fmtHour(ts);
   }
   function fmtPrice(v) {
     if (!isFinite(v)) return "—";
@@ -1141,7 +1166,12 @@ var ArchiveSearch = (function () {
     ticks.push(v);
     return ticks;
   }
-  function drawChart(box, series) {
+  function drawChart(box, series, tf) {
+    // Step 28: tf comes from the Worker's response ("1h" or
+    // "1d"); a missing/unknown tf means the deployed Worker is
+    // still the step-24 one and the series is daily — render
+    // it as daily, never mislabel.
+    var hourly = tf === "1h";
     var rows = (series || []).filter(function (r) {
       return r && isFinite(Number(r[0])) && isFinite(Number(r[5]));
     }).map(function (r) {
@@ -1190,9 +1220,9 @@ var ArchiveSearch = (function () {
         (VY(v) + 3).toFixed(1) + '" text-anchor="end" ' +
         'fill="#77836e" font-size="9.5">' + esc(fmtVolC(v)) + "</text>");
     });
-    // Bars sit on the shared index axis (rows are daily, so index
-    // spacing is date spacing); the width cap keeps a lone day's
-    // bar from stretching across the whole plot.
+    // Bars sit on the shared index axis (rows are evenly spaced
+    // candles, so index spacing is candle spacing); the width cap
+    // keeps a lone candle's bar from stretching across the plot.
     var bw = Math.min(Math.max(plotW / Math.max(n, 1) * 0.72, 1.2), 64);
     rows.forEach(function (r, i) {
       var bh = (r[2] / vTop) * VH;
@@ -1219,17 +1249,18 @@ var ArchiveSearch = (function () {
         PY(rows[0][1]).toFixed(1) + '" r="3.5" fill="#0a0f0a" ' +
         'stroke="#f4efdc" stroke-width="2"/>');
     }
+    var axisLabel = hourly ? fmtDateHourShort : fmtDateShort;
     var step = Math.max(1, Math.round(n / 6)), li;
     for (li = 0; li < n; li += step) {
       parts.push('<text x="' + X(li).toFixed(1) + '" y="' + (H - 5) +
         '" text-anchor="' + (li === 0 ? "start" : "middle") +
         '" fill="#77836e" font-size="9.5">' +
-        esc(fmtDateShort(rows[li][0])) + "</text>");
+        esc(axisLabel(rows[li][0])) + "</text>");
     }
     if (n > 1 && (n - 1) % step !== 0) {
       parts.push('<text x="' + X(n - 1).toFixed(1) + '" y="' + (H - 5) +
         '" text-anchor="end" fill="#77836e" font-size="9.5">' +
-        esc(fmtDateShort(rows[n - 1][0])) + "</text>");
+        esc(axisLabel(rows[n - 1][0])) + "</text>");
     }
     parts.push('<line class="xhair" x1="0" x2="0" y1="' + PT +
       '" y2="' + (PT + PH + GAP + VH) + '" stroke="#9fe870" ' +
@@ -1241,11 +1272,18 @@ var ArchiveSearch = (function () {
     parts.push("</svg>");
     parts.push('<div class="charttip" hidden></div>');
     box.innerHTML = parts.join("") +
-      '<p class="chartcap">Daily close price (top) and trading ' +
-      "volume (bottom), last " + n + (n === 1 ? " day" : " days") +
-      " — live from CoinGecko at the moment this panel opened. " +
-      "Data: CoinGecko API.</p>";
-    wireChartTip(box, rows, {W: W, GUT: GUT, plotW: plotW, X: X, PY: PY});
+      (hourly
+        ? '<p class="chartcap">Hourly close price (top) and ' +
+          "trading volume (bottom), last ~200 hours — live " +
+          "from CoinGecko at the moment this panel opened. " +
+          "Data: CoinGecko API.</p>"
+        : '<p class="chartcap">Daily close price (top) and ' +
+          "trading volume (bottom), last " + n +
+          (n === 1 ? " day" : " days") +
+          " — live from CoinGecko at the moment this panel " +
+          "opened. Data: CoinGecko API.</p>");
+    wireChartTip(box, rows,
+      {W: W, GUT: GUT, plotW: plotW, X: X, PY: PY, hourly: hourly});
   }
   // Step 27: crosshair + tooltip wiring for one drawn live chart.
   // Pointer events only — no preventDefault, and the svg carries
@@ -1288,7 +1326,8 @@ var ArchiveSearch = (function () {
       for (var j = 0; j < bars.length; j++) {
         bars[j].setAttribute("fill", j === i ? "#9fe870" : "#5f9e46");
       }
-      tip.innerHTML = '<span class="d">' + esc(fmtDateFull(row[0])) +
+      tip.innerHTML = '<span class="d">' +
+        esc(g.hourly ? fmtDateHourFull(row[0]) : fmtDateFull(row[0])) +
         "</span><br>Close&nbsp;&nbsp;<b>" + esc(fmtPrice(row[1])) +
         "</b><br>Volume&nbsp;<b>" + esc(fmtVolC(row[2])) + "</b>";
       tip.hidden = false;
@@ -1324,9 +1363,13 @@ var ArchiveSearch = (function () {
         "no lookup endpoint is configured for this page.</p>";
       return;
     }
-    box.innerHTML = '<p class="chartcap">Loading live daily chart…</p>';
+    box.innerHTML = '<p class="chartcap">Loading live hourly chart…</p>';
+    // Step 28: ask the Worker for the hourly series. The Worker
+    // echoes the timeframe it actually served in `tf`, and
+    // drawChart renders by that — so while the deployed Worker
+    // is still the daily one, the chart honestly stays daily.
     var url = DT_LOOKUP_ENDPOINT.replace(/\/+$/, "") +
-      "/?pool=" + encodeURIComponent(poolAddr);
+      "/?pool=" + encodeURIComponent(poolAddr) + "&tf=1h";
     var ctrl = (typeof AbortController !== "undefined")
       ? new AbortController() : null;
     var timer = ctrl
@@ -1340,7 +1383,7 @@ var ArchiveSearch = (function () {
         if (timer) clearTimeout(timer);
         if (my !== chartSeq) return;
         var b2 = document.getElementById(boxId);
-        if (b2) drawChart(b2, data && data.series);
+        if (b2) drawChart(b2, data && data.series, data && data.tf);
       })
       .catch(function () {
         if (timer) clearTimeout(timer);
@@ -2057,7 +2100,7 @@ def detail_panel(case, g):
         chart = ('<p class="chartcap">No chart for this pool — '
                  'fewer than two stored volume points exist in '
                  'the archive.</p>')
-    # Step 25: live daily chart for this case's pool, below the
+    # Step 25: live chart for this case's pool, below the
     # archived chart. The slot carries the pool address and the
     # shared step-24 loader fills it when the panel opens
     # (openDetail triggers on .livechart slots).
@@ -2066,7 +2109,7 @@ def detail_panel(case, g):
         f'<div class="chartbox livechart" '
         f'id="live-chart-{case["id"]}" '
         f'data-pool="{esc(case["pool_address"])}">'
-        '<p class="chartcap">The live daily chart loads when '
+        '<p class="chartcap">The live chart loads when '
         'this panel opens.</p></div>')
     return (
         f'<div class="detail-panel" id="detail-{case["id"]}" '
@@ -2376,7 +2419,7 @@ def flag_panel(f, idx, g):
             f"<dt>This dev's confirmed cases — tap one for its "
             f"full record</dt>"
             f'<dd><div class="famchips">{"".join(chips)}</div></dd>')
-    # Step 25: live daily chart for the flagged pool, same
+    # Step 25: live chart for the flagged pool, same
     # shared loader as the case panels (openDetail triggers on
     # .livechart slots when the panel opens).
     live_chart = (
@@ -2384,7 +2427,7 @@ def flag_panel(f, idx, g):
         f'<div class="chartbox livechart" '
         f'id="live-chart-flag-{idx}" '
         f'data-pool="{esc(f["pool_address"])}">'
-        '<p class="chartcap">The live daily chart loads when '
+        '<p class="chartcap">The live chart loads when '
         'this panel opens.</p></div>')
     return (
         f'<div class="detail-panel" id="detail-flag-{idx}" '
