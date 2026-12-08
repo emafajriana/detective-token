@@ -178,6 +178,7 @@ Requirements: Python 3.10+ (standard library only).
    python3 fundtrack.py once   # trace each creator wallet's first funder
    python3 genealogy.py once   # profile cases, group families
    python3 blacklist.py once   # rebuild the developer blacklist + blacklist.json
+   python3 poolcreators.py once # resolve creators for fading pools + early-warning flags
    python3 analysis.py once    # archive-wide aggregates
    python3 brief.py once       # daily brief (ID + EN) into briefs/
    python3 dashboard.py once   # render dashboard.html
