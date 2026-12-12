@@ -930,6 +930,36 @@ footer a:hover { text-decoration:underline; }
 .famchip:hover { color:var(--bone); border-color:var(--acid-dim); }
 .famchip.current { background:#22401a; color:var(--acid); border-color:var(--acid-dim); cursor:default; }
 
+
+/* ---------- virtual scroll graves + per-case page ---------- */
+.vbox { height:480px; overflow-y:auto; border:1px solid var(--line2); border-radius:14px; background:rgba(0,0,0,.25); position:relative; margin-top:18px; }
+.vinner { position:relative; }
+.vrow { position:absolute; left:0; right:0; display:flex; gap:14px; align-items:center; padding:0 18px; border-bottom:1px solid var(--line); font-family:var(--mono); font-size:.85rem; color:var(--dim); cursor:pointer; overflow:hidden; white-space:nowrap; }
+.vrow:hover, .vrow:focus { background:var(--panel2); outline:none; }
+.vrow b { font-family:var(--disp); font-size:17px; color:var(--bone); text-transform:uppercase; letter-spacing:.03em; }
+.vrow .vname { min-width:170px; overflow:hidden; text-overflow:ellipsis; }
+.vstat { font-family:var(--mono); color:var(--acid); font-size:.8rem; margin-top:8px; }
+.case-top { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:10px; }
+.case-top a { color:var(--acid); text-decoration:none; font-size:.9rem; }
+.case-url { font-family:var(--mono); font-size:.78rem; color:var(--faint); word-break:break-all; }
+.case-hero { display:grid; grid-template-columns:240px 1fr; gap:20px; margin:16px 0; }
+.case-tomb { background:linear-gradient(180deg,#1a2418,#10160f); border:1px solid var(--line2); border-radius:120px 120px 14px 14px; text-align:center; padding:40px 18px 24px; }
+.case-tomb h4 { font-family:var(--disp); font-size:1.5rem; margin:.3rem 0; text-transform:uppercase; color:var(--bone); }
+.case-tomb .big { font-family:var(--disp); font-size:1.3rem; color:var(--moon); margin-top:12px; }
+.verdict { border-left:4px solid var(--red); background:rgba(228,87,61,.06); border-radius:0 12px 12px 0; padding:12px 16px; margin:16px 0; color:#e8dfc2; }
+.verdict.risen { border-left-color:var(--acid); background:rgba(159,232,112,.06); }
+.verdict h4, .apibox h4 { font-family:var(--disp); letter-spacing:.14em; text-transform:uppercase; color:var(--acid); margin:0 0 8px; font-size:.95rem; }
+.apibox { margin:16px 0; }
+.apibox pre { background:#0a0f0a; border:1px solid var(--line); border-radius:10px; padding:14px; overflow:auto; font-family:var(--mono); font-size:.82rem; color:#cfe3b8; }
+.case-actions { display:flex; gap:10px; flex-wrap:wrap; margin:14px 0; }
+.case-actions button { background:var(--acid); color:#0a1405; border:0; border-radius:10px; padding:10px 18px; font-weight:700; cursor:pointer; }
+.case-actions button.ghost { background:transparent; color:var(--acid); border:1px solid var(--acid-dim); }
+.case-nav { display:flex; justify-content:space-between; gap:12px; margin-top:22px; }
+.case-nav a { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px 18px; flex:1; color:var(--dim); text-decoration:none; }
+.case-nav a:last-child { text-align:right; }
+.case-nav b { color:var(--bone); }
+@media (max-width:760px) { .case-hero { grid-template-columns:1fr; } .vrow .vhide { display:none; } .vrow .vname { min-width:120px; } }
+
 @media (max-width:760px) {
   .wrap { padding:14px 14px 64px; }
   .hero-inner { padding:30px 22px 104px; }
@@ -1811,6 +1841,11 @@ var ArchiveSearch = (function () {
 # exercisable headlessly. Panels are pre-rendered by detail_panel()
 # and only shown/hidden here — no data is built client-side.
 DETAIL_JS = r"""
+function openCase(id) {
+  var h = "#case/" + id;
+  if (location.hash === h) { openDetail(id); }
+  else { location.hash = h; }
+}
 function openDetail(id) {
   var ov = document.getElementById("detail-overlay");
   if (!ov) return;
@@ -1822,9 +1857,9 @@ function openDetail(id) {
   ov.hidden = false;
   ov.scrollTop = 0;
   document.body.style.overflow = "hidden";
-  // Step 25: panels that carry a live-chart slot (cases, early-
-  // warning flags) fetch their live CoinGecko chart on open, via
-  // the shared step-24 loader inside ArchiveSearch.
+  if (/^\d+$/.test(String(id)) && location.hash !== "#case/" + id) {
+    history.replaceState(null, "", "#case/" + id);
+  }
   var slot = p.querySelector(".livechart");
   if (slot && window.ArchiveSearch && ArchiveSearch.loadLiveChartInto) {
     ArchiveSearch.loadLiveChartInto(slot);
@@ -1834,7 +1869,19 @@ function closeDetail() {
   var ov = document.getElementById("detail-overlay");
   if (ov) ov.hidden = true;
   document.body.style.overflow = "";
+  if (/^#case\//.test(location.hash)) {
+    history.replaceState(null, "", location.pathname + location.search);
+  }
 }
+function routeCase() {
+  var m = location.hash.match(/^#case\/(\d+)$/);
+  if (m) { openDetail(m[1]); }
+  else {
+    var ov = document.getElementById("detail-overlay");
+    if (ov && !ov.hidden) closeDetail();
+  }
+}
+window.addEventListener("hashchange", routeCase);
 function copyText(btn) {
   var t = btn.getAttribute("data-copy") || "";
   function done() {
@@ -1854,6 +1901,15 @@ function copyText(btn) {
     done();
   }
 }
+function copyCaseLink(btn) {
+  btn.setAttribute("data-copy", location.href);
+  copyText(btn);
+}
+function shareCase(btn) {
+  var text = btn.getAttribute("data-share") || "";
+  window.open("https://x.com/intent/post?text=" +
+    encodeURIComponent(text + " " + location.href), "_blank");
+}
 document.addEventListener("keydown", function (e) {
   if (e.key === "Escape") closeDetail();
 });
@@ -1864,6 +1920,55 @@ document.addEventListener("keydown", function (e) {
       if (e.target === ov) closeDetail();
     });
   }
+  routeCase();
+})();
+/* Virtual scroll: render only the visible grave rows. */
+(function () {
+  function escH(v) {
+    return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) {
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+  var RH = 56;
+  document.querySelectorAll(".vbox[data-vlist]").forEach(function (box) {
+    var dataEl = document.getElementById("vdata-" + box.getAttribute("data-vlist"));
+    if (!dataEl) return;
+    var rows = JSON.parse(dataEl.textContent);
+    var inner = box.querySelector(".vinner");
+    var stat = document.getElementById("vstat-" + box.getAttribute("data-vlist"));
+    inner.style.height = (rows.length * RH) + "px";
+    function render() {
+      var st = box.scrollTop;
+      var start = Math.max(0, Math.floor(st / RH) - 2);
+      var end = Math.min(rows.length, Math.ceil((st + box.clientHeight) / RH) + 2);
+      var h = "";
+      for (var i = start; i < end; i++) {
+        var c = rows[i];
+        h += '<div class="vrow" role="button" tabindex="0" data-case="' + c.id +
+          '" style="top:' + (i * RH) + 'px;height:' + RH + 'px">' +
+          '<span style="color:var(--faint)">#' + c.id + '</span>' +
+          '<span class="vname"><b>' + escH(c.name) + '</b>' +
+          (c.fam ? ' <span class="famtag">' + escH(c.fam) + '</span>' : '') + '</span>' +
+          '<span class="vhide">' + escH(c.birth) + ' — ' + escH(c.dead) + '</span>' +
+          '<span class="vhide">peak ' + escH(c.peak) + '</span>' +
+          '<span>' + escH(c.status) + '</span>' +
+          '<span class="whint" style="margin-left:auto">case ›</span></div>';
+      }
+      inner.innerHTML = h;
+      if (stat) stat.textContent = rows.length + " cases · only " +
+        (end - start) + " rows rendered (virtual scroll)";
+    }
+    box.addEventListener("scroll", render);
+    box.addEventListener("click", function (e) {
+      var r = e.target.closest(".vrow");
+      if (r) openCase(r.getAttribute("data-case"));
+    });
+    box.addEventListener("keydown", function (e) {
+      var r = e.target.closest(".vrow");
+      if (r && e.key === "Enter") openCase(r.getAttribute("data-case"));
+    });
+    render();
+  });
 })();
 """
 
@@ -1916,8 +2021,8 @@ def stone(case, family_of):
     return (
         f'<article class="stone clickable{" risen" if risen else ""}"'
         f' role="button" tabindex="0" data-case="{case["id"]}"'
-        f' onclick="openDetail({case["id"]})"'
-        f' onkeydown="if(event.key===\'Enter\')openDetail({case["id"]})">\n'
+        f' onclick="openCase({case["id"]})"'
+        f' onkeydown="if(event.key===\'Enter\')openCase({case["id"]})">\n'
         f'<div class="rip">{"RISEN" if risen else "R.I.P."}</div>\n'
         f'<h3>{esc(case["name"])}{famtag}</h3>\n'
         f'<div class="dates">{esc(day(case["birth"]))} — '
@@ -2001,7 +2106,7 @@ def wallet_badges(wallet, g):
     return out
 
 
-def detail_panel(case, g):
+def detail_panel(case, g, prev_case=None, next_case=None):
     fam_id = g["family_of"].get(case["id"])
     famtag = (f' <span class="famtag">{esc(fam_id)}</span>'
               if fam_id else "")
@@ -2081,7 +2186,7 @@ def detail_panel(case, g):
             else:
                 chips.append(
                     f'<button class="famchip" '
-                    f'onclick="openDetail({m["id"]})">'
+                    f'onclick="openCase({m["id"]})">'
                     f'{esc(m["name"])}</button>')
         fam_html = (f"<dt>Family {esc(fam_id)} — "
                     f'{len(fam["member_cases"])} pools</dt>'
@@ -2113,25 +2218,101 @@ def detail_panel(case, g):
         f'data-pool="{esc(case["pool_address"])}">'
         '<p class="chartcap">The live chart loads when '
         'this panel opens.</p></div>')
+    # Per-case page extras (Firli-approved layout 2026-12-12):
+    # verdict from real fields, pre-buy API snippet, share/copy,
+    # prev/next nav. Hash route #case/<id> makes it shareable.
+    risen = case["kind"] == "resurrection"
+    if risen:
+        verdict = (
+            f'This pool died on {day(case["dead_from"])} and rose '
+            f'again on {day(case["revived_at"])} with '
+            f'{money(ev.get("revival_daily_volume_usd"))} in a day. '
+            f'A resurrection is not a clean bill of health — the '
+            f'death record stays in the archive.')
+    else:
+        verdict = (
+            f'This pool has been dead since '
+            f'{day(case["dead_from"])}'
+            + (f' ({case["days_dead"]} days)' if case["days_dead"]
+               is not None else "")
+            + (f', after peaking at {money(case["peak_volume"])}/day'
+               f' on {day(case["peak_day"])}'
+               if case["peak_volume"] is not None else "")
+            + '. If its creator wallet launches a new token, this '
+              'case is the record to check first.')
+    api_target = (f'?ca={case["mint"]}' if case.get("mint")
+                  else f'?pool={case["pool_address"]}')
+    api_html = ""
+    if LOOKUP_ENDPOINT:
+        api_html = (
+            '<div class="apibox"><h4>Check before you buy (API)</h4>'
+            f'<pre>curl "{esc(LOOKUP_ENDPOINT)}/{esc(api_target)}"'
+            '</pre><p class="chartcap">Wallets, bots and AI agents '
+            'can query this token before a transaction and get its '
+            'archive status.</p></div>')
+    share_text = (
+        f'{case["name"]}: case #{case["id"]} in the Detective '
+        f'Token archive — '
+        + (f'rose again {day(case["revived_at"])}' if risen
+           else f'dead since {day(case["dead_from"])}') + '.')
+    nav_html = '<div class="case-nav">'
+    if prev_case:
+        nav_html += (f'<a href="#case/{prev_case["id"]}">'
+                     f'← Previous case<br><b>'
+                     f'{esc(prev_case["name"])}</b></a>')
+    else:
+        nav_html += '<a href="#" onclick="closeDetail();return false">← Back to the graves</a>'
+    if next_case:
+        nav_html += (f'<a href="#case/{next_case["id"]}">'
+                     f'Next case →<br><b>'
+                     f'{esc(next_case["name"])}</b></a>')
+    else:
+        nav_html += '<a href="#" onclick="closeDetail();return false">Back to the graves →</a>'
+    nav_html += "</div>"
+    big = (f'rose {day(case["revived_at"])}' if risen else
+           (f'{case["days_dead"]} days dead'
+            if case["days_dead"] is not None else "dead"))
     return (
         f'<div class="detail-panel" id="detail-{case["id"]}" '
         f'hidden>\n'
+        f'<div class="case-top"><a href="#" '
+        f'onclick="closeDetail();return false">'
+        f'← Back to the graves</a>'
+        f'<span class="case-url">#case/{case["id"]}</span></div>\n'
         f'<button class="detail-close" '
         f'onclick="closeDetail()">✕ close</button>\n'
         f'<div class="rip">'
-        f'{"RISEN" if case["kind"] == "resurrection" else "R.I.P."}'
+        f'{"RISEN" if risen else "R.I.P."}'
         f'</div>\n'
         f'<h3>{esc(case["name"])}{famtag} {kind_badge}</h3>\n'
+        f'<p class="chartcap">Case #{case["id"]}'
+        + (f' · {esc(case["dex_id"])} pool' if case["dex_id"]
+           else "")
+        + '</p>\n'
+        f'<div class="case-hero"><div class="case-tomb">'
+        f'<div class="rip">{"RISEN" if risen else "R . I . P ."}</div>'
+        f'<h4>{esc(case["name"])}</h4>'
+        f'<div class="dates">{esc(day(case["birth"]))} — '
+        f'{esc(day(case["dead_from"]))}</div>'
+        f'<div class="big">{esc(big)}</div></div>'
+        f'<div>{chart}</div></div>\n'
+        f"{live_chart}\n"
         f"<dl>\n"
         f'{addr_row("Token mint (CA)", case.get("mint"))}\n'
         f'{addr_row("Pool address", case["pool_address"])}\n'
         f"{dl}\n</dl>\n"
-        f"{chart}\n"
-        f"{live_chart}\n"
         f"<dl>\n"
         f'{wallet_row("Token creator", creators.get("token_creator"))}\n'
         f'{wallet_row("Pool creator", creators.get("pool_creator"))}\n'
         f"{fam_html}\n</dl>\n"
+        f'<div class="verdict{" risen" if risen else ""}">'
+        f'<h4>Detective verdict</h4><p>{esc(verdict)}</p></div>\n'
+        f"{api_html}\n"
+        f'<div class="case-actions">'
+        f'<button onclick="copyCaseLink(this)">Copy case link</button>'
+        f'<button class="ghost" data-share="{esc(share_text)}" '
+        f'onclick="shareCase(this)">Share to X</button></div>\n'
+        f"{nav_html}\n"
         f"</div>")
 
 
@@ -2861,6 +3042,34 @@ def plain_bullet(line):
     return text.replace("**", "").replace("`", "").strip()
 
 
+
+def virtual_list(cases, family_of, list_id):
+    """Virtual-scrolled case list: rows ship as JSON, the browser
+    renders only the visible slice (see DETAIL_JS)."""
+    rows = []
+    for c in cases:
+        if c["kind"] == "resurrection":
+            status = f'rose {day(c["revived_at"])}'
+        elif c["days_dead"] is not None:
+            status = f'{c["days_dead"]} days dead'
+        else:
+            status = "dead"
+        rows.append({
+            "id": c["id"], "name": c["name"],
+            "fam": family_of.get(c["id"]) or "",
+            "birth": day(c["birth"]), "dead": day(c["dead_from"]),
+            "peak": money(c["peak_volume"])
+                    if c["peak_volume"] is not None else "—",
+            "status": status})
+    data = json.dumps(rows, separators=(",", ":"),
+                      ensure_ascii=True).replace("</", "<\\/")
+    return (f'<script type="application/json" id="vdata-{list_id}">'
+            f'{data}</script>'
+            f'<div class="vbox" data-vlist="{list_id}">'
+            f'<div class="vinner"></div></div>'
+            f'<div class="vstat" id="vstat-{list_id}"></div>')
+
+
 def render(g):
     sc = g["state_counts"]
     deaths, resurrections = g["deaths"], g["resurrections"]
@@ -3076,10 +3285,9 @@ def render(g):
     L.append(sec_head(
         f"The graves — {len(deaths)} confirmed "
         f"{'death' if len(deaths) == 1 else 'deaths'}",
-        "tap a stone for chart &amp; full record"))
+        "scroll the graves — tap a row for its case page"))
     if deaths:
-        stones = "\n".join(stone(c, g["family_of"]) for c in deaths)
-        L.append(f'<div class="stones">{stones}</div>')
+        L.append(virtual_list(deaths, g["family_of"], "graves"))
     else:
         L.append('<p style="color:#b9bfa9">No death has been '
                  'confirmed yet — the detector is still watching '
@@ -3093,9 +3301,8 @@ def render(g):
             f"The risen — {len(resurrections)} confirmed "
             f"{'resurrection' if len(resurrections) == 1 else 'resurrections'}",
             "risen — and still watched"))
-        stones = "\n".join(
-            stone(c, g["family_of"]) for c in resurrections)
-        L.append(f'<div class="stones">{stones}</div>')
+        L.append(virtual_list(resurrections, g["family_of"],
+                              "risen"))
         L.append("</section>")
 
     # ---- Family plots ----------------------------------------------
@@ -3216,11 +3423,16 @@ def render(g):
         '<a href="https://www.coingecko.com">'
         "https://www.coingecko.com</a>"
         " · Source code: "
-        '<a href="https://github.com/emafajriana/detective-token">'
-        "github.com/emafajriana/detective-token</a></p>")
+        '<a href="https://github.com/0xwhalex/detective-token">'
+        "github.com/0xwhalex/detective-token</a></p>")
     L.append("</footer>")
     # ---- Detail overlay (step 17 cases, step 19 watch) ---------
-    panels = "\n".join(detail_panel(c, g) for c in g["cases"])
+    _cases = g["cases"]
+    panels = "\n".join(
+        detail_panel(c, g,
+                     _cases[i - 1] if i > 0 else None,
+                     _cases[i + 1] if i + 1 < len(_cases) else None)
+        for i, c in enumerate(_cases))
     watch_panels = "\n".join(
         watch_panel(w, i) for i, w in enumerate(g["watch"]))
     if watch_panels:
