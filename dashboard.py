@@ -602,10 +602,69 @@ def gather(conn, now_utc):
     except sqlite3.OperationalError:
         pass  # poolcreators.py has not run on this DB yet
 
-    # Analysis headlines: the guarded ANALISIS hook, exactly as in
-    # brief.py — (filename, markdown bullets) or None.
+    # Analysis headlines, computed from the archive at
+    # generation time (same figures analysis.py headlines, so
+    # this section can never lag the stats section above it —
+    # the file-based hook went stale between analysis runs).
     date_str = gen_dt.astimezone(BANGKOK).strftime("%Y-%m-%d")
-    g["analysis"] = brief.latest_analysis_headlines("en", date_str)
+    sc = g["state_counts"]
+    classified = sum(sc.get(k, 0)
+                     for k in ("active", "fading", "dead"))
+    bullets = []
+    if classified:
+        bullets.append(
+            f"Latest archive classification: "
+            f"active {sc.get('active', 0):,}, "
+            f"fading {sc.get('fading', 0):,}, "
+            f"dead {sc.get('dead', 0):,} of {classified:,} "
+            f"classified pools.")
+    # Same peak bands as analysis.py peak_band().
+    bands = [("< $10,000", 0, 10_000),
+             ("$10,000\u2013$100,000", 10_000, 100_000),
+             ("> $100,000", 100_000, float("inf"))]
+    band_counts = [
+        (label, sum(1 for c in g["deaths"]
+                    if c["peak_volume"] is not None
+                    and (c["peak_volume"] < hi if lo == 0 else
+                         lo <= c["peak_volume"] <= hi
+                         if hi != float("inf") else
+                         c["peak_volume"] > lo)))
+        for label, lo, hi in bands]
+    if g["deaths"]:
+        top_label, top_n = max(band_counts, key=lambda b: b[1])
+        bullets.append(
+            f"Of {len(g['deaths'])} confirmed deaths and "
+            f"{len(g['resurrections'])} resurrections, the fullest "
+            f"peak band is {top_label} ({top_n} cases).")
+    if g["families"]:
+        bullets.append(
+            f"Known families: {len(g['families'])}; archived pools "
+            f"outside the cases sharing a family base token: "
+            f"{sum(f['token_hits'] for f in g['families'])} "
+            f"(symbol only: "
+            f"{sum(f['symbol_only_hits'] for f in g['families'])}). "
+            f"These are counts, not per-pool flags.")
+    if g["watch_max"] is not None:
+        if g["watch_max"] >= QUIET_DAY_USD:
+            bullets.append(
+                f"Resurrection watch: the loudest quiet pool "
+                f"traded {money(g['watch_max'])}/24h — back above "
+                f"the {money(QUIET_DAY_USD)}/day death floor, "
+                f"worth watching.")
+        else:
+            bullets.append(
+                f"Resurrection watch: the loudest quiet pool "
+                f"traded {money(g['watch_max'])}/24h — still under "
+                f"the {money(QUIET_DAY_USD)}/day death floor.")
+    if g["candidates_total"]:
+        pct = (100.0 * g["candidates_checked"]
+               / g["candidates_total"])
+        bullets.append(
+            f"History-candidate backlog: "
+            f"{g['candidates_checked']:,} of "
+            f"{g['candidates_total']:,} checked ({pct:.0f}%), "
+            f"{g['candidates_remaining']:,} remaining.")
+    g["analysis"] = (f"{date_str}.en.md", bullets) if bullets else None
 
     # ---- Token CA search index (step 13) ------------------------
     # One compact record per pools-table row: [pool address, base
@@ -950,7 +1009,9 @@ footer a:hover { text-decoration:underline; }
 .verdict.risen { border-left-color:var(--acid); background:rgba(159,232,112,.06); }
 .verdict h4, .apibox h4 { font-family:var(--disp); letter-spacing:.14em; text-transform:uppercase; color:var(--acid); margin:0 0 8px; font-size:.95rem; }
 .apibox { margin:16px 0; }
-.apibox pre { background:#0a0f0a; border:1px solid var(--line); border-radius:10px; padding:14px; overflow:auto; font-family:var(--mono); font-size:.82rem; color:#cfe3b8; }
+.apibox pre { background:#0a0f0a; border:1px solid var(--line); border-radius:10px; padding:14px; overflow-x:auto; white-space:pre-wrap; word-break:break-all; font-family:var(--mono); font-size:.82rem; color:#cfe3b8; }
+.apibox .apihead { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+.apibox .apihead .copybtn { margin-left:0; }
 .case-actions { display:flex; gap:10px; flex-wrap:wrap; margin:14px 0; }
 .case-actions button { background:var(--acid); color:#0a1405; border:0; border-radius:10px; padding:10px 18px; font-weight:700; cursor:pointer; }
 .case-actions button.ghost { background:transparent; color:var(--acid); border:1px solid var(--acid-dim); }
@@ -1211,8 +1272,8 @@ var ArchiveSearch = (function () {
     }).sort(function (a, b) { return a[0] - b[0]; });
     if (rows.length < 1) { chartUnavailable(box); return; }
     var n = rows.length;
-    var W = 560, GUT = 54, PR = 8, PT = 6;
-    var PH = 112, GAP = 22, VH = 54, XH = 18;
+    var W = 560, GUT = 66, PR = 8, PT = 6;
+    var PH = 112, GAP = 30, VH = 54, XH = 18;
     var H = PT + PH + GAP + VH + XH;
     var plotW = W - GUT - PR;
     var pMax = 0, vMax = 0;
@@ -1236,21 +1297,32 @@ var ArchiveSearch = (function () {
       "Volume</span></div>");
     parts.push('<svg class="livesvg" viewBox="0 0 ' + W + " " + H +
       '" xmlns="http://www.w3.org/2000/svg" role="img">');
+    var seenPL = {};
     pTicks.forEach(function (v) {
       parts.push('<line x1="' + GUT + '" x2="' + (GUT + plotW) +
         '" y1="' + PY(v).toFixed(1) + '" y2="' + PY(v).toFixed(1) +
         '" stroke="#22301f" stroke-width="1"/>');
+      var pl = fmtPrice(v);
+      if (seenPL[pl]) return;  // micro prices can round alike
+      seenPL[pl] = 1;
       parts.push('<text x="' + (GUT - 6) + '" y="' +
         (PY(v) + 3).toFixed(1) + '" text-anchor="end" ' +
-        'fill="#77836e" font-size="9.5">' + esc(fmtPrice(v)) + "</text>");
+        'fill="#77836e" font-size="9.5">' + esc(pl) + "</text>");
     });
+    var seenVL = {};
     vTicks.forEach(function (v) {
       parts.push('<line x1="' + GUT + '" x2="' + (GUT + plotW) +
         '" y1="' + VY(v).toFixed(1) + '" y2="' + VY(v).toFixed(1) +
         '" stroke="#22301f" stroke-width="1"/>');
+      // No volume "$0" label: it sat in the panel gap against
+      // the price axis and read as part of it.
+      if (v === 0) return;
+      var vl = fmtVolC(v);
+      if (seenVL[vl]) return;
+      seenVL[vl] = 1;
       parts.push('<text x="' + (GUT - 6) + '" y="' +
         (VY(v) + 3).toFixed(1) + '" text-anchor="end" ' +
-        'fill="#77836e" font-size="9.5">' + esc(fmtVolC(v)) + "</text>");
+        'fill="#77836e" font-size="9.5">' + esc(vl) + "</text>");
     });
     // Bars sit on the shared index axis (rows are evenly spaced
     // candles, so index spacing is candle spacing); the width cap
@@ -1282,14 +1354,22 @@ var ArchiveSearch = (function () {
         'stroke="#f4efdc" stroke-width="2"/>');
     }
     var axisLabel = hourly ? fmtDateHourShort : fmtDateShort;
-    var step = Math.max(1, Math.round(n / 6)), li;
+    // At most five date labels, each with room to breathe;
+    // the final label is added only when it clears the
+    // previous one by a full label width (hourly labels are
+    // wider), so dates never collide at the right edge.
+    var maxLabels = hourly ? 4 : 5;
+    var step = Math.max(1, Math.ceil(n / maxLabels)), li;
+    var lastLabelX = -1e9;
     for (li = 0; li < n; li += step) {
       parts.push('<text x="' + X(li).toFixed(1) + '" y="' + (H - 5) +
         '" text-anchor="' + (li === 0 ? "start" : "middle") +
         '" fill="#77836e" font-size="9.5">' +
         esc(axisLabel(rows[li][0])) + "</text>");
+      lastLabelX = X(li);
     }
-    if (n > 1 && (n - 1) % step !== 0) {
+    if (n > 1 && (n - 1) % step !== 0 &&
+        X(n - 1) - lastLabelX > (hourly ? 92 : 72)) {
       parts.push('<text x="' + X(n - 1).toFixed(1) + '" y="' + (H - 5) +
         '" text-anchor="end" fill="#77836e" font-size="9.5">' +
         esc(axisLabel(rows[n - 1][0])) + "</text>");
@@ -2043,7 +2123,7 @@ def svg_chart(case):
     if len(pts) < 2:
         return ""
     W, H = 560, 190
-    PL, PR, PT, PB = 8, 8, 20, 22
+    PL, PR, PT, PB = 8, 8, 20, 36
     dates = [parse_ts(d + "T00:00:00Z") for d, _, _ in pts]
     t0, t1 = dates[0], dates[-1]
     span = max((t1 - t0).total_seconds(), 86400.0)
@@ -2064,21 +2144,38 @@ def svg_chart(case):
             f'<line x1="{PL}" y1="{fy:.1f}" x2="{W - PR}" '
             f'y2="{fy:.1f}" stroke="#5f9e46" stroke-width="1" '
             f'stroke-dasharray="5 4"/>'
-            f'<text x="{W - PR}" y="{fy - 4:.1f}" fill="#77836e" '
-            f'font-size="9" text-anchor="end">death floor '
+            f'<text x="{PL + 2}" y="{fy + 12:.1f}" fill="#77836e" '
+            f'font-size="9" text-anchor="start">death floor '
             f'{esc(money(floor))}/day</text>')
     coords = " ".join(f"{X(dt):.1f},{Y(v):.1f}"
                       for dt, (_, v, _) in zip(dates, pts))
     parts.append(f'<polyline points="{coords}" fill="none" '
                  f'stroke="#9fe870" stroke-width="2"/>')
-    for dt, (d, v, _lbl) in zip(dates, pts):
+    placed = []
+    peak_v = max(v for _, v, _ in pts)
+    for i, (dt, (d, v, _lbl)) in enumerate(zip(dates, pts)):
         x, y = X(dt), Y(v)
         parts.append(
             f'<circle cx="{x:.1f}" cy="{y:.1f}" r="3.5" '
-            f'fill="#cfe3b8"/>'
-            f'<text x="{x:.1f}" y="{y - 8:.1f}" fill="#d9dcc9" '
-            f'font-size="10" text-anchor="middle">'
+            f'fill="#cfe3b8"/>')
+        # Label collision guard: skip a value label that would
+        # sit on an already-placed one (peak and last point
+        # always keep theirs); clamp anchors at the edges so
+        # labels never run off the chart.
+        ly = y - 8
+        if ly < 10:
+            ly = y + 16
+        clash = any(abs(x - px) < 76 and abs(ly - py) < 14
+                    for px, py in placed)
+        if clash and v != peak_v and i != len(pts) - 1:
+            continue
+        anchor = ("start" if x < PL + 44 else
+                  "end" if x > W - PR - 44 else "middle")
+        parts.append(
+            f'<text x="{x:.1f}" y="{ly:.1f}" fill="#d9dcc9" '
+            f'font-size="10" text-anchor="{anchor}">'
             f'{esc(money(v))}</text>')
+        placed.append((x, ly))
     parts.append(
         f'<text x="{PL}" y="{H - 6}" fill="#77836e" font-size="9">'
         f'{esc(pts[0][0])}</text>'
@@ -2244,10 +2341,14 @@ def detail_panel(case, g, prev_case=None, next_case=None):
                   else f'?pool={case["pool_address"]}')
     api_html = ""
     if LOOKUP_ENDPOINT:
+        curl_cmd = f'curl "{LOOKUP_ENDPOINT}/{api_target}"'
         api_html = (
-            '<div class="apibox"><h4>Check before you buy (API)</h4>'
-            f'<pre>curl "{esc(LOOKUP_ENDPOINT)}/{esc(api_target)}"'
-            '</pre><p class="chartcap">Wallets, bots and AI agents '
+            '<div class="apibox"><div class="apihead">'
+            '<h4>Check before you buy (API)</h4>'
+            f'<button class="copybtn" data-copy="{esc(curl_cmd)}" '
+            'onclick="copyText(this)">copy</button></div>'
+            f'<pre>{esc(curl_cmd)}</pre>'
+            '<p class="chartcap">Wallets, bots and AI agents '
             'can query this token before a transaction and get its '
             'archive status.</p></div>')
     share_text = (
@@ -2357,7 +2458,7 @@ def svg_watch_chart(w):
     if len(pts) < 2:
         return ""
     W, H = 560, 190
-    PL, PR, PT, PB = 8, 8, 20, 22
+    PL, PR, PT, PB = 8, 8, 20, 36
     dates = [parse_ts(ts) for ts, _ in pts]
     if any(d is None for d in dates):
         return ""
@@ -2383,8 +2484,8 @@ def svg_watch_chart(w):
             f'<line x1="{PL}" y1="{fy:.1f}" x2="{W - PR}" '
             f'y2="{fy:.1f}" stroke="#5f9e46" stroke-width="1" '
             f'stroke-dasharray="5 4"/>'
-            f'<text x="{W - PR}" y="{fy - 4:.1f}" fill="#77836e" '
-            f'font-size="9" text-anchor="end">death floor '
+            f'<text x="{PL + 2}" y="{fy + 12:.1f}" fill="#77836e" '
+            f'font-size="9" text-anchor="start">death floor '
             f'{esc(money(floor))}/day</text>')
     coords = " ".join(f"{X(dt):.1f},{Y(v):.1f}"
                       for dt, (_, v) in zip(dates, pts))
@@ -2405,10 +2506,13 @@ def svg_watch_chart(w):
             f'fill="#cfe3b8"/>')
         if i in (0, len(pts) - 1) or v == max(
                 vv for _, vv in pts):
+            anchor = ("start" if x < PL + 44 else
+                      "end" if x > W - PR - 44 else "middle")
+            ly = y - 8 if y - 8 >= 10 else y + 16
             parts.append(
-                f'<text x="{x:.1f}" y="{y - 8:.1f}" '
+                f'<text x="{x:.1f}" y="{ly:.1f}" '
                 f'fill="#d9dcc9" font-size="10" '
-                f'text-anchor="middle">{esc(money(v))}</text>')
+                f'text-anchor="{anchor}">{esc(money(v))}</text>')
     parts.append(
         f'<text x="{PL}" y="{H - 6}" fill="#77836e" font-size="9">'
         f'{esc(stamp(pts[0][0]))}</text>'
@@ -3128,9 +3232,9 @@ def render(g):
              'investigates their family ties, and watches the graves '
              'for resurrections.</p>')
     L.append('<div class="layers"><span>PATROL</span>'
-             '<span class="arr">→</span><span>INVESTIGASI</span>'
+             '<span class="arr">→</span><span>INVESTIGATION</span>'
              '<span class="arr">→</span><span>REPORT</span>'
-             '<span class="arr">→</span><span>ANALISIS</span></div>')
+             '<span class="arr">→</span><span>ANALYSIS</span></div>')
     L.append('</div>')
     L.append("</header>")
 
@@ -3394,7 +3498,7 @@ def render(g):
         L.append("<section>")
         L.append(sec_head(
             f"From the latest analysis ({esc(source_name[:10])})",
-            "produced by analysis.py"))
+            "computed from the archive at generation time"))
         items = "".join(
             f"<li>{esc(plain_bullet(b))}</li>" for b in bullets)
         L.append(f'<ul class="headlines">{items}</ul>')
